@@ -6893,10 +6893,6 @@ function buildTonKhoReportHtml(whIds){
   <style>
     *{box-sizing:border-box;}
     body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#000;}
-    #btnPrintPdf{position:fixed;top:10px;right:10px;z-index:999;padding:10px 16px;
-      background:#2e7d32;color:#fff;border:none;border-radius:6px;font-size:14px;
-      font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3);}
-    #btnPrintPdf:disabled{opacity:.6;}
     /* Khổ trang cố định = đúng khổ A4 ngang sẽ xuất ra, để màn hình xem trước và
        file PDF xuất ra giống hệt nhau (không lệch giữa xem và file chia sẻ). */
     .report-page{width:297mm;min-height:210mm;padding:6mm;}
@@ -6922,15 +6918,14 @@ function buildTonKhoReportHtml(whIds){
     /* In trực tiếp bằng hộp thoại in của trình duyệt (chọn "Lưu thành PDF") —
        KHÔNG cần html2canvas/jsPDF nên không phụ thuộc mạng/CDN. Ẩn các nút và
        khung nhật ký debug khi in, mỗi kho một trang khổ A4 ngang. */
-    #btnPrintNative{position:fixed;top:10px;right:150px;z-index:999;padding:10px 16px;
-      background:#1565c0;color:#fff;border:none;border-radius:6px;font-size:14px;
-      font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3);}
-    #btnPng{position:fixed;bottom:14px;right:10px;z-index:999;padding:10px 16px;
-      background:#6a1b9a;color:#fff;border:none;border-radius:6px;font-size:14px;
-      font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3);}
+    #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
+      color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
+      font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.3);}
+    #btnPng{top:14px;background:#6a1b9a;}
+    #btnPrintNative{top:100px;background:#1565c0;}
     #btnPng:disabled{opacity:.6;}
     @media print{
-      #btnPrintPdf,#btnPrintNative,#btnPng,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
+      #btnPrintNative,#btnPng,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;}
       body{background:#fff;}
       .report-page{box-shadow:none;margin:0;width:auto;min-height:0;page-break-after:always;}
@@ -6946,9 +6941,8 @@ function buildTonKhoReportHtml(whIds){
     }
   </style></head>
   <body>
-  <button id="btnPrintPdf" onclick="exportTonKhoPdf()">🖨 Xuất PDF</button>
-  <button id="btnPrintNative" onclick="window.print()">🖨️ In / Lưu PDF (không cần mạng)</button>
-  <button id="btnPng" onclick="exportTonKhoPng()">🖼 Xuất PNG (không cần mạng)</button>
+  <button id="btnPrintNative" onclick="window.print()">🖨️ Xuất PDF</button>
+  <button id="btnPng" onclick="exportTonKhoPng()">🖼 Xuất PNG</button>
   ${pages}
   <div id="tonKhoDbg" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:38vh;
     overflow:auto;background:#0d1b12;color:#c8f5d6;font:11px/1.5 monospace;padding:8px 10px;
