@@ -7069,7 +7069,8 @@ function buildTonKhoReportHtml(whIds){
         var shared = false;
         if(navigator.canShare && navigator.canShare({ files: files })){
           try{
-            await navigator.share({ files: files, title: files[0].name });
+            var shareTitle = TONKHO_PNG_DATA.map(function(x){ return x.fname.replace(/\\.png$/, ""); }).join(", ");
+            await navigator.share({ files: files, title: shareTitle });
             shared = true;
           }catch(e){
             if(e && e.name === "AbortError") shared = true;
