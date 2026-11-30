@@ -6877,7 +6877,15 @@ function buildTonKhoReportHtml(whIds){
   let pngData = whIds.map(whId => ({
     wh: whName(whId),
     fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, ".png"),
-    blocks: buildTonKhoBrandBlocks(whId)
+    blocks: (function(){
+      let bl = buildTonKhoBrandBlocks(whId);
+      /* Hãng "KHÁC" luôn có 1 ảnh, kể cả khi kho này chưa có mã nào (tồn 0) */
+      let norm = x => String(x || "").trim().toUpperCase();
+      let otherKey = getAllBrands().find(k => norm(k) === "KHÁC" || norm(getBrandLabel(k)) === "KHÁC");
+      let otherLabel = otherKey ? getBrandLabel(otherKey) : "KHÁC";
+      if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [] });
+      return bl;
+    })()
   }));
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(pageTitle)}</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" onerror="window.__tonKhoLibErr=(window.__tonKhoLibErr||'')+'html2canvas '"><\/script>
