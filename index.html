@@ -6953,8 +6953,8 @@ function buildTonKhoReportHtml(whIds){
     var TONKHO_PNG_DATA = ${JSON.stringify(pngData).replace(/</g, "\\u003c")};
     var TONKHO_PNG_DATE = ${JSON.stringify(dateStr)};
     /* Xuất PNG: TỰ VẼ bảng lên canvas từ dữ liệu (không dùng html2canvas/CDN) nên
-       chạy được cả khi không có mạng. Mỗi kho = 1 ảnh PNG, mọi hãng xếp dọc trong
-       cùng ảnh đó (tiêu đề kho + ngày chỉ ghi 1 lần ở đầu). */
+       chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
+       tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
     function tonKhoPngCanvas(kho){
       var CODE_W = 156, NUM_W = 41, ROW_H = 32, HEAD_H = 28, TITLE_H = 26, PAD = 16, GAP = 18, TOP_H = 44;
       var FONT = "Arial, Helvetica, sans-serif";
@@ -6966,7 +6966,7 @@ function buildTonKhoReportHtml(whIds){
       if(!blocks.length) H += 30;
       blocks.forEach(function(b){ H += TITLE_H + HEAD_H + b.rows.length * ROW_H + GAP; });
       H += PAD - GAP;
-      var scale = 2;
+      var scale = 3;
       while(W * scale * H * scale > 14000000 && scale > 1) scale -= 0.25;
       var cv = document.createElement("canvas");
       cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
@@ -7046,12 +7046,18 @@ function buildTonKhoReportHtml(whIds){
         var files = [];
         for(var i = 0; i < TONKHO_PNG_DATA.length; i++){
           var k = TONKHO_PNG_DATA[i];
-          var cv = tonKhoPngCanvas(k);
-          tonKhoLog("Đã vẽ " + k.fname + ": " + cv.width + "x" + cv.height + "px.");
-          var blob = await new Promise(function(res){ cv.toBlob(res, "image/png"); });
-          if(!blob) throw new Error("Không tạo được ảnh (ảnh quá lớn?)");
-          files.push(new File([blob], k.fname, { type: "image/png" }));
+          for(var bi = 0; bi < k.blocks.length; bi++){
+            var b = k.blocks[bi];
+            var cv = tonKhoPngCanvas({ wh: k.wh, blocks: [b] });
+            var safe = String(b.label).replace(/[\\\/:*?"<>|]/g, "-");
+            var fname = k.fname.replace(/\.png$/, " - " + safe + ".png");
+            tonKhoLog("Đã vẽ " + fname + ": " + cv.width + "x" + cv.height + "px.");
+            var blob = await new Promise(function(res){ cv.toBlob(res, "image/png"); });
+            if(!blob) throw new Error("Không tạo được ảnh " + b.label);
+            files.push(new File([blob], fname, { type: "image/png" }));
+          }
         }
+        if(!files.length) throw new Error("Kho chưa có hãng nào để xuất");
         var shared = false;
         if(navigator.canShare && navigator.canShare({ files: files })){
           try{
