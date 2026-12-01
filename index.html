@@ -89,7 +89,7 @@
   #tab-kho table td:nth-child(2).ro-cell{text-align:center;font-size:16px;}
   .date-chip{display:inline-block;width:34px;text-align:center;padding:4px 2px;border:1px solid var(--line);border-radius:4px;margin:2px;font-size:12px;text-transform:uppercase;}
   .date-chip.old{background:var(--old-bg);border-color:var(--old);color:var(--old);font-weight:700;}
-  .date-chip.virt,.date-chip.date-pick.virt{background:#fdecea !important;border-color:var(--danger) !important;color:var(--danger) !important;font-weight:700;}
+  .date-chip.virt,.date-chip.ro.virt,.date-chip.date-pick.virt,input.date-chip.virt{background:#fdecea !important;border-color:var(--danger) !important;color:var(--danger) !important;font-weight:700;}
   .date-chip.bhdm,.date-chip.ro.bhdm{background:#e3f0fb;border-color:#2b6cb0;color:#1f5a9a;font-weight:700;}
   .date-chip.date-pick.bhdm{width:auto;padding:4px 8px;}
   .date-chip-wrap{position:relative;display:inline-block;}
@@ -1177,12 +1177,13 @@ function renderKhoDateCellRO(it){
   while(dates.length < it.qty) dates.push("");
   let runs = buildDateRuns(dates);
   let flags = oldDateFlags(dates);
+  let _vbI = virtBlockedIdx(it);
   runs = runs.map(run => ({ ...run, isOld: flags[run.indices[0]] }));
   runs.sort((a, b) => runRank(a) - runRank(b));
   return runs.map(run => {
     let miss = (run.value || "").trim() === "";
     let badge = run.indices.length > 1 ? `<span class="date-count">${run.indices.length}</span>` : "";
-    return `<span class="date-chip-wrap"><span class="date-chip ro ${run.isOld ? "old" : ""} ${isBhdm(run.value) ? "bhdm" : ""} ${miss ? "missing" : ""}">${miss ? "?" : escapeHtml(dateBase(run.value))}</span>${badge}</span>`;
+    return `<span class="date-chip-wrap"><span class="date-chip ro ${run.isOld ? "old" : ""} ${isBhdm(run.value) ? "bhdm" : ""} ${run.indices.some(i => _vbI.has(i)) ? 'virt' : ''} ${miss ? "missing" : ""}">${miss ? "?" : escapeHtml(dateBase(run.value))}</span>${badge}</span>`;
   }).join("");
 }
 
@@ -2840,6 +2841,7 @@ function updateItemQtyFrom(itemId, val, src){
   let it = db.items.find(i => i.id === itemId);
   if(!it) return;
   if(!guardItem(itemId, "sửa số lượng")) { qtyCutRefresh(it, src); return; }
+  if(virtBlockedIdx(it).size){ lockedVirtAlert(); qtyCutRefresh(it, src); return; }
   let raw = (val || "").trim();
   let qty = raw === "" ? null : Math.max(0, parseInt(raw, 10) || 0);
   if(qty !== null && qty > 0){
@@ -2994,6 +2996,8 @@ function updateItemDateRunFrom(itemId, indices, val, src){
   let it = db.items.find(i => i.id === itemId);
   if(!it) return;
   if(!guardItem(itemId, "sửa date")) return;
+  { let _vb = virtBlockedIdx(it);
+    if(_vb.size && (indices || []).some(i => _vb.has(Number(i)))){ lockedVirtAlert(); qtyCutRefresh(it, src); return; } }
   // Mã có SL nhưng mảng date còn thiếu chỗ (dữ liệu cũ) -> bù cho đủ trước khi ghi
   if(it.qty && it.qty > 0){
     if(!Array.isArray(it.dates)) it.dates = [];
@@ -3259,13 +3263,14 @@ function renderKhoDateCell(it){
   runs = runs.map(run => ({ ...run, isOld: flags[run.indices[0]] }));
   // Date cũ được đẩy lên trên cùng (đầu danh sách) khi hiển thị
   runs.sort((a, b) => runRank(a) - runRank(b));
+  let _vbI = virtBlockedIdx(it);
   return runs.map(run => {
     let idx0 = run.indices[0];
     let isOld = run.isOld;
     let idsAttr = "[" + run.indices.join(",") + "]";
     let countBadge = run.indices.length > 1 ? `<span class="date-count">${run.indices.length}</span>` : "";
     let isMissing = (run.value || "").trim() === "";
-    return `<span class="date-chip-wrap"><input class="date-chip ${isOld ? 'old' : ''} ${isBhdm(run.value) ? 'bhdm' : ''} ${isMissing ? 'missing' : ''}" id="date-${it.id}-${idx0}"
+    return `<span class="date-chip-wrap"><input class="date-chip ${isOld ? 'old' : ''} ${isBhdm(run.value) ? 'bhdm' : ''} ${run.indices.some(i => _vbI.has(i)) ? 'virt' : ''} ${isMissing ? 'missing' : ''}" id="date-${it.id}-${idx0}"
       data-item="${it.id}" data-idx="${run.indices.join(',')}" data-src="kho"
       value="${escapeHtml(dateBase(run.value))}" maxlength="3" ${dateChipAttrs()} placeholder="${isMissing ? '?' : ''}"
       onchange="updateItemDateRun('${it.id}', ${idsAttr}, this.value)"
@@ -4159,12 +4164,13 @@ function renderSearchDateCell(it){
   let flags = oldDateFlags(dates);
   runs = runs.map(run => ({ ...run, isOld: flags[run.indices[0]] }));
   runs.sort((a, b) => runRank(a) - runRank(b));
+  let _vbI = virtBlockedIdx(it);
   return runs.map(run => {
     let idx0 = run.indices[0];
     let idsAttr = "[" + run.indices.join(",") + "]";
     let countBadge = run.indices.length > 1 ? `<span class="date-count">${run.indices.length}</span>` : "";
     let isMissing = (run.value || "").trim() === "";
-    return `<span class="date-chip-wrap"><input class="date-chip ${run.isOld ? 'old' : ''} ${isBhdm(run.value) ? 'bhdm' : ''} ${isMissing ? 'missing' : ''}" id="sdate-${it.id}-${idx0}"
+    return `<span class="date-chip-wrap"><input class="date-chip ${run.isOld ? 'old' : ''} ${isBhdm(run.value) ? 'bhdm' : ''} ${run.indices.some(i => _vbI.has(i)) ? 'virt' : ''} ${isMissing ? 'missing' : ''}" id="sdate-${it.id}-${idx0}"
       data-item="${it.id}" data-idx="${run.indices.join(',')}" data-src="search"
       value="${escapeHtml(dateBase(run.value))}" maxlength="3" ${dateChipAttrs()} placeholder="${isMissing ? '?' : ''}"
       onchange="updateItemDateRunFrom('${it.id}', ${idsAttr}, this.value, 'search')"
@@ -5018,6 +5024,9 @@ function virtBlockedIdx(item){
 function virtBlockedMsg(item, keys){
   return `⛔ Không xuất được mã ${item ? item.code : ""}: date ${keys.join(", ")} là bình kho khác đã lấy đi (cộng tạm, chưa nhập bổ sung).\n` +
          `Nhập bổ sung date đó về kho này rồi bấm ⚠ Cần đối chiếu → Đồng bộ, hoặc chọn date khác.`;
+}
+function lockedVirtAlert(){
+  alert("🔒 Date đỏ và SL của mã này đang liên quan đến nhập/xuất giữa các kho nên không sửa tay được.\nNhập bổ sung date đó về kho, rồi xử lý ở ⚠ Cần đối chiếu (🔄 Đồng bộ).");
 }
 function pickVirtBlockedDate(value){
   alert(`⛔ Date ${value} đang tô đỏ: bình này kho khác đã lấy đi (cộng tạm), chưa nhập bổ sung nên KHÔNG ĐƯỢC XUẤT.\nChọn date khác, hoặc xử lý ⚠ Cần đối chiếu trước.`);
@@ -9017,6 +9026,7 @@ function ensureVisibleMinimal(el){
   function openField(el){
     var k = kindOf(el);
     if(!k) return;
+    if(el.classList && el.classList.contains("virt")){ try{ el.blur(); }catch(e){} lockedVirtAlert(); return; }
     var a = document.activeElement;
     if(a && a !== el && !kindOf(a) && typeof a.blur === "function") a.blur();
     if(isTouch){
