@@ -89,6 +89,7 @@
   #tab-kho table td:nth-child(2).ro-cell{text-align:center;font-size:16px;}
   .date-chip{display:inline-block;width:34px;text-align:center;padding:4px 2px;border:1px solid var(--line);border-radius:4px;margin:2px;font-size:12px;text-transform:uppercase;}
   .date-chip.old{background:var(--old-bg);border-color:var(--old);color:var(--old);font-weight:700;}
+  .date-chip.virt,.date-chip.date-pick.virt{background:#fdecea !important;border-color:var(--danger) !important;color:var(--danger) !important;font-weight:700;}
   .date-chip.bhdm,.date-chip.ro.bhdm{background:#e3f0fb;border-color:#2b6cb0;color:#1f5a9a;font-weight:700;}
   .date-chip.date-pick.bhdm{width:auto;padding:4px 8px;}
   .date-chip-wrap{position:relative;display:inline-block;}
@@ -4670,7 +4671,8 @@ function renderTxDateInputs(){
 
   let suggested = [];
   if(item && item.dates){
-    let indexed = item.dates.map((d, i) => ({ d, i, ord: dateOrdinal(d), bh: isBhdm(d) }));
+    let _vb = virtBlockedIdx(item);
+    let indexed = item.dates.map((d, i) => ({ d, i, ord: dateOrdinal(d), bh: isBhdm(d) })).filter(x => !_vb.has(x.i));
     indexed.sort((a, b) => {
       if(a.bh !== b.bh) return a.bh ? 1 : -1;     // bình BHĐM để dành, không tự gợi ý xuất
       if(a.ord === null && b.ord === null) return 0;
@@ -4839,15 +4841,29 @@ function renderTxAvailableDates(item){
   runs = runs.filter(r => r.value !== "").map(run => ({ ...run, isOld: flags[run.indices[0]] }));
   if(runs.length === 0) return "";
   runs.sort((a, b) => runRank(a) - runRank(b));
+  let vbm = virtBlockedMap(item), anyVirt = false;
   let chips = runs.map(run => {
     let count = run.indices.length;
     let bh = isBhdm(run.value);
     let lbl = escapeHtml(dateBase(run.value)) + (bh ? " (BHĐM)" : "");
+    let vb = vbm[virtDateKey(run.value)] || 0;
+    if(vb > 0){
+      anyVirt = true;
+      /* Phần bị khoá hiện ĐỎ, không bấm chọn được; phần còn lại (nếu có) vẫn là chip thường */
+      let free = count - vb;
+      let red = `<span class="date-chip date-pick virt" style="cursor:not-allowed;"
+        title="Kho khác đã lấy — không được xuất"
+        onclick="pickVirtBlockedDate('${jsEscape(run.value)}')">${vb}×${lbl} ⛔</span>`;
+      if(free <= 0) return red;
+      return red + `<span class="date-chip date-pick ${run.isOld ? 'old' : ''} ${bh ? 'bhdm' : ''}" style="cursor:pointer;"
+        title="Bấm để chọn xuất ${free} bình date ${lbl}"
+        onclick="pickTxDateGroup('${jsEscape(run.value)}', ${free})">${free}×${lbl}</span>`;
+    }
     return `<span class="date-chip date-pick ${run.isOld ? 'old' : ''} ${bh ? 'bhdm' : ''}" style="cursor:pointer;"
       title="Bấm để chọn xuất ${count} bình date ${lbl}"
       onclick="pickTxDateGroup('${jsEscape(run.value)}', ${count})">${count}×${lbl}</span>`;
   }).join("");
-  return `<div class="hint" style="margin:6px 0 0;">Date hiện có (bấm để chọn xuất đúng date mong muốn — date cũ tô vàng):</div>
+  return `<div class="hint" style="margin:6px 0 0;">Date hiện có (bấm để chọn xuất đúng date mong muốn — date cũ tô vàng${anyVirt ? ' · <b style="color:var(--danger);">đỏ ⛔ = kho khác đã lấy, không được xuất</b>' : ''}):</div>
     <div class="row" style="margin-top:4px;">${chips}</div>`;
 }
 
@@ -4970,9 +4986,47 @@ bindTapAction(document.getElementById("delQtyNoneBtn"), function(){ delSelectAll
   });
 })();
 
+/* ===== Date "cộng tạm" (kho khác đã lấy, kho này chưa nhập bổ sung) — KHÔNG ĐƯỢC XUẤT =====
+   Gốc: kho A "Nhập từ kho" B mà B không có date đó -> B được cộng tạm SL + date kèm dòng recon (v:true).
+   Bình đó thực tế đã nằm ở kho A, nên ở B phải hiện ĐỎ và chặn xuất để khỏi xuất nhầm.
+   Số bình bị khoá của 1 date = min(số ô date đó, 2 x số lần cộng tạm) — khớp quy tắc Đồng bộ (trừ 2 khi đã nhập bổ sung). */
+function virtDateKey(d){ return String(d == null ? "" : d).trim().toUpperCase(); }
+function virtBlockedMap(item){
+  let m = {};
+  if(!item) return m;
+  (item.recon || []).forEach(r => {
+    if(!r || !r.v) return;
+    let k = virtDateKey(r.d); if(!k) return;
+    m[k] = (m[k] || 0) + (r.q || 1);
+  });
+  Object.keys(m).forEach(k => {
+    let have = (item.dates || []).filter(x => virtDateKey(x) === k).length;
+    m[k] = Math.min(have, 2 * m[k]);
+    if(m[k] <= 0) delete m[k];
+  });
+  return m;
+}
+/* Tập chỉ số ô date bị khoá (lấy từ đầu mảng cho mỗi date) */
+function virtBlockedIdx(item){
+  let m = virtBlockedMap(item), left = Object.assign({}, m), set = new Set();
+  (item && item.dates || []).forEach((d, i) => {
+    let k = virtDateKey(d);
+    if(left[k] > 0){ set.add(i); left[k]--; }
+  });
+  return set;
+}
+function virtBlockedMsg(item, keys){
+  return `⛔ Không xuất được mã ${item ? item.code : ""}: date ${keys.join(", ")} là bình kho khác đã lấy đi (cộng tạm, chưa nhập bổ sung).\n` +
+         `Nhập bổ sung date đó về kho này rồi bấm ⚠ Cần đối chiếu → Đồng bộ, hoặc chọn date khác.`;
+}
+function pickVirtBlockedDate(value){
+  alert(`⛔ Date ${value} đang tô đỏ: bình này kho khác đã lấy đi (cộng tạm), chưa nhập bổ sung nên KHÔNG ĐƯỢC XUẤT.\nChọn date khác, hoặc xử lý ⚠ Cần đối chiếu trước.`);
+}
+
 /* Danh sách date sẽ được lấy ra nếu xuất hoàn toàn theo FIFO (bình cũ nhất trước) */
 function fifoDatesForQty(item, qty){
-  let indexed = item.dates.map((d, i) => ({ d, i, ord: dateOrdinal(d), bh: isBhdm(d) }));
+  let _vb = virtBlockedIdx(item);
+  let indexed = item.dates.map((d, i) => ({ d, i, ord: dateOrdinal(d), bh: isBhdm(d) })).filter(x => !_vb.has(x.i));
   indexed.sort((a, b) => {
     if(a.bh !== b.bh) return a.bh ? 1 : -1;
     if(a.ord === null && b.ord === null) return 0;
@@ -5002,7 +5056,8 @@ function pickDatesToRemove(item, qty){
   let usedSet = new Set();
   requested.forEach(req => {
     if(req){
-      let foundIdx = item.dates.findIndex((d, idx) => !usedSet.has(idx) && (d || "").trim().toUpperCase() === req);
+      let _vbI = virtBlockedIdx(item);
+      let foundIdx = item.dates.findIndex((d, idx) => !usedSet.has(idx) && !_vbI.has(idx) && (d || "").trim().toUpperCase() === req);
       if(foundIdx !== -1){
         removeIdx.push(foundIdx);
         usedSet.add(foundIdx);
@@ -5013,9 +5068,10 @@ function pickDatesToRemove(item, qty){
       removeIdx.push(null);
     }
   });
+  let _vbIdx = virtBlockedIdx(item);
   let remaining = item.dates
     .map((d, i) => ({ d, i, ord: dateOrdinal(d), bh: isBhdm(d) }))
-    .filter(x => !usedSet.has(x.i));
+    .filter(x => !usedSet.has(x.i) && !_vbIdx.has(x.i));
   remaining.sort((a, b) => {
     if(a.bh !== b.bh) return a.bh ? 1 : -1;      // bình BHĐM chỉ lấy khi người dùng chọn đúng, hoặc hết bình thường
     if(a.ord === null && b.ord === null) return 0;
@@ -5282,6 +5338,25 @@ function processTransaction(){
     if(!item.qty || item.qty < qty){
       alert(`Không đủ số lượng trong kho để xuất!\nMã "${code}" chỉ còn ${item.qty || 0} cái.`);
       return;
+    }
+    /* CHẶN XUẤT date "cộng tạm" (kho khác đã lấy, chưa nhập bổ sung) — áp cho Xuất, Xuất tới kho, Đổi date */
+    {
+      let vbm = virtBlockedMap(item), typed = {}, bad = [];
+      for(let i = 0; i < qty; i++){
+        let el = document.getElementById("txDate-" + i), v = el ? virtDateKey(el.value) : "";
+        if(v) typed[v] = (typed[v] || 0) + 1;
+      }
+      Object.keys(typed).forEach(k => {
+        let have = (item.dates || []).filter(x => virtDateKey(x) === k).length;
+        if(vbm[k] && typed[k] > have - vbm[k]) bad.push(k);
+      });
+      if(bad.length){ alert(virtBlockedMsg(item, bad)); return; }
+      let free = (item.dates || []).length - virtBlockedIdx(item).size;
+      let blank = qty - Object.keys(typed).reduce((a, k) => a + typed[k], 0);
+      if(Object.keys(vbm).length && qty > (item.dates || []).filter((d, i) => !virtBlockedIdx(item).has(i)).length){
+        alert(virtBlockedMsg(item, Object.keys(vbm)) + `\n\nSố bình xuất được chỉ còn ${Math.max(0, free)}.`);
+        return;
+      }
     }
     let partnerTyped = (((document.getElementById("txSwapWith") || {}).value) || "").trim();
     if((isSend || isSwap) && confirmUnknownPartner(partnerTyped, processTransaction)) return;
@@ -8375,15 +8450,16 @@ function txBulkParse(){
   return out;
 }
 /* Chọn các bình cần lấy ra: ưu tiên đúng date đã ghi, còn lại lấy bình cũ nhất (giống Xuất ghi tay) */
-function txBulkPick(dates, req){
+function txBulkPick(dates, req, blocked){
   let used = new Set(), idx = [], miss = [];
+  blocked = blocked || new Set();
   req.forEach(q => {
     if(q){
-      let f = dates.findIndex((d, i) => !used.has(i) && String(d || "").trim().toUpperCase() === q);
+      let f = dates.findIndex((d, i) => !used.has(i) && !blocked.has(i) && String(d || "").trim().toUpperCase() === q);
       if(f !== -1){ used.add(f); idx.push(f); } else { idx.push(null); miss.push(q); }
     } else idx.push(null);
   });
-  let rest = dates.map((d, i) => ({ i: i, ord: dateOrdinal(d) })).filter(x => !used.has(x.i));
+  let rest = dates.map((d, i) => ({ i: i, ord: dateOrdinal(d) })).filter(x => !used.has(x.i) && !blocked.has(x.i));
   rest.sort((a, b) => {
     if(a.ord === null && b.ord === null) return 0;
     if(a.ord === null) return 1;
@@ -8432,7 +8508,16 @@ function txBulkAnalyze(){
         return;
       }
       if(s.qty < r.qty){ r.err = `Không đủ để xuất — chỉ còn ${s.qty}`; return; }
-      let pk = txBulkPick(s.dates, r.dates);
+      /* date "cộng tạm" (kho khác đã lấy) bị khoá: nhắm đúng date đó hoặc không còn đủ bình thật -> báo lỗi */
+      let sv = { dates: s.dates, recon: s.item ? s.item.recon : [] };
+      let vbIdx = virtBlockedIdx(sv), vbm = virtBlockedMap(sv);
+      if(vbIdx.size){
+        let badD = (r.dates || []).map(virtDateKey).filter(k => k && vbm[k] &&
+          (r.dates || []).filter(x => virtDateKey(x) === k).length > s.dates.filter(x => virtDateKey(x) === k).length - vbm[k]);
+        if(badD.length){ r.err = `⛔ date ${[...new Set(badD)].join(", ")} là bình kho khác đã lấy (cộng tạm) — không xuất được`; return; }
+        if(r.qty > s.dates.length - vbIdx.size){ r.err = `⛔ chỉ còn ${Math.max(0, s.dates.length - vbIdx.size)} bình xuất được (còn lại là date cộng tạm của kho khác)`; return; }
+      }
+      let pk = txBulkPick(s.dates, r.dates, vbIdx);
       r.removed = pk.removed;
       if(pk.miss.length) r.warn = `kho không có date ${pk.miss.join(", ")}, lấy bình cũ nhất thay`;
       let rm = new Set(pk.removeIdx);
@@ -8506,7 +8591,7 @@ function txBulkCommit(){
       nTx++;
     } else {
       if(!item || (item.qty || 0) < r.qty) return;
-      let pk = txBulkPick(item.dates || [], r.dates);
+      let pk = txBulkPick(item.dates || [], r.dates, virtBlockedIdx(item));
       let rm = new Set(pk.removeIdx);
       item.dates = (item.dates || []).filter((d, i) => !rm.has(i));
       item.qty -= r.qty;
