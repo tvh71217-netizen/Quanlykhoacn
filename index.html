@@ -3449,15 +3449,31 @@ function paintKhoRows(body, whId, rows, totalCols, ro){
   }
   chunk(PAINT_FIRST);
   if(i >= rows.length) return;
+  _paintActive++;
+  function finish(){
+    _paintActive = Math.max(0, _paintActive - 1);
+    if(_paintActive === 0) _pendingScroll = null;
+  }
   (function next(){
     requestAnimationFrame(function(){
       // Bảng đã được vẽ lại từ đầu trong lúc chờ -> bỏ dở lượt cũ, khỏi vẽ chồng
-      if(_paintToken[whId] !== token) return;
+      if(_paintToken[whId] !== token){ finish(); return; }
       chunk(PAINT_CHUNK);
-      if(i < rows.length) next();
+      // Mỗi mẻ làm trang dài thêm -> kéo lại đúng chỗ đang xem (nếu bị tụt lên đầu)
+      if(_pendingScroll && pageY() < _pendingScroll.y - 2) window.scrollTo(_pendingScroll.x, _pendingScroll.y);
+      if(i < rows.length) next(); else finish();
     });
   })();
 }
+/* Vị trí cuộn cần giữ trong lúc bảng còn đang vẽ dần.
+   Lỗi cũ: vẽ lại bảng -> chỉ vẽ 14 dòng đầu, trang ngắn đi nên trình duyệt kẹp
+   vị trí cuộn về đầu; các mẻ sau mới nối dài trang nhưng chẳng ai kéo lại -> "nhảy lên trên". */
+var _pendingScroll = null, _paintActive = 0;
+(function(){
+  function cancel(){ _pendingScroll = null; }
+  window.addEventListener("touchmove", cancel, { passive: true });
+  window.addEventListener("wheel", cancel, { passive: true });
+})();
 
 function escapeHtml(s){
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8861,6 +8877,7 @@ function ensureVisibleMinimal(el){
       var x = window.scrollX, y = window.scrollY;
       var res = orig.apply(this, arguments);
       if(window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+      if(_paintActive > 0 && y > 0) _pendingScroll = { x: x, y: y };
       return res;
     };
   }
