@@ -8558,7 +8558,8 @@ function txBulkPreview(){
   box.innerHTML = html || `<span style="color:var(--muted);">Gõ các dòng ở trên, bên dưới sẽ hiện bản xem trước.</span>`;
   let btn = document.getElementById("txBulkGo");
   let ok = a.rows.length - errs;
-  btn.textContent = errs ? `Sửa ${errs} dòng lỗi` : (a.rows.length ? `Ghi ${word} ${a.rows.length} mã` : "Ghi");
+  let _sumB = a.rows.reduce((t, r) => t + (r.err ? 0 : (r.qty || 0)), 0);
+  btn.textContent = errs ? `Sửa ${errs} dòng lỗi` : (a.rows.length ? `Ghi ${word} ${_sumB} bình (${a.rows.length} mã)` : "Ghi");
   txBulkRenderKb();
 }
 function txBulkCommit(){
@@ -8579,7 +8580,7 @@ function txBulkCommit(){
   // nếu để trùng giờ thì lịch sử sắp xếp lại lung tung, không còn theo thứ tự đã dán
   let baseTs = Date.parse(txTimestamp()), seq = 0;
   let tsN = function(){ return new Date(baseTs + (seq++)).toISOString(); };
-  let nTx = 0, nNew = 0;
+  let nTx = 0, nNew = 0, nBinh = 0;
   a.rows.forEach(r => {
     let key = codeKey(r.code);
     let item = db.items.find(i => i.whId === whId && codeKey(i.code) === key);
@@ -8597,7 +8598,7 @@ function txBulkCommit(){
       item.zeroSince = null;
       db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "in", qty: r.qty, dates: r.dates.slice(), ts: tsN() });
       syncPendingDates(item);
-      nTx++;
+      nTx++; nBinh += r.qty;
     } else {
       if(!item || (item.qty || 0) < r.qty) return;
       let pk = txBulkPick(item.dates || [], r.dates, virtBlockedIdx(item));
@@ -8607,12 +8608,12 @@ function txBulkCommit(){
       if(item.qty === 0){ item.zeroSince = new Date().toISOString(); item.dates = []; }
       syncPendingDates(item);
       db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "out", qty: r.qty, dates: pk.removed, ts: tsN() });
-      nTx++;
+      nTx++; nBinh += r.qty;
     }
   });
   closeTxBulk();
   finishTransaction(whId);
-  alert(`Đã ghi ${a.type === "in" ? "nhập" : "xuất"} ${nTx} mã` + (nNew ? `, trong đó ${nNew} mã mới` : "") + ".");
+  alert(`✅ Đã ${a.type === "in" ? "nhập" : "xuất"} ${nBinh} bình (${nTx} mã)` + (nNew ? `, trong đó ${nNew} mã mới` : "") + ".");
 }
 
 function bulkAddItems(){
