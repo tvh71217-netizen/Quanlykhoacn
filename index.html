@@ -8732,9 +8732,24 @@ function activeTabId(){
   var el = document.querySelector(".tab.active");
   return el ? el.id : "tab-kho";
 }
+var _userTouching = false;
+document.addEventListener("touchstart", function(){ _userTouching = true; }, { passive: true, capture: true });
+document.addEventListener("touchend", function(){ setTimeout(function(){ _userTouching = false; }, 300); }, { passive: true, capture: true });
 function renderTabContent(id){
   if(id === "tab-kho"){
+    /* Giữ chiều cao + vị trí cuộn suốt lúc vẽ lại (bảng vẽ dần nên tạm ngắn lại -> trang bị kéo lên đầu) */
+    let kc = document.getElementById("khoList"), ky = window.scrollY, kh = kc ? kc.offsetHeight : 0;
+    if(kc && kh > 0 && _khoPainted) kc.style.minHeight = kh + "px";
     renderKhoList();
+    _khoPainted = true;
+    if(kc && kh > 0){
+      let tries = 0;
+      (function back(){
+        if(Math.abs(window.scrollY - ky) > 2 && !_userTouching) window.scrollTo(0, ky);
+        if(++tries < 8) requestAnimationFrame(back);
+      })();
+      setTimeout(function(){ kc.style.minHeight = ""; }, 900);
+    }
   } else if(id === "tab-search"){
     renderSearch();
   } else if(id === "tab-tx"){
@@ -10696,6 +10711,16 @@ function applyCloudSoon(){
   }, 350);
 }
 
+var _khoPainted = false;
+function khoSig(){
+  try{
+    return JSON.stringify([
+      (db.warehouses || []).map(w => [w.id, w.name, w.order, w.note || "", w.confirm || ""]),
+      (db.items || []).map(i => [i.id, i.whId, i.brand, i.code, i.qty, i.dates, i.notes || "", i.order, i.zeroSince || "", i.pendingDates ? 1 : 0, (i.recon || []).length]),
+      db.brandLabels, db.brands, db.brandOrder
+    ]);
+  }catch(e){ return String(Math.random()); }
+}
 function applyCloud(){
   if(!_incoming.warehouses || !_incoming.items || !_incoming.transactions || !_incoming.notes) return;
   var alive = function(a){ return a.filter(function(o){ return !o.deleted; }); };
@@ -10719,6 +10744,7 @@ function applyCloud(){
     }
   }
 
+  var _oldKhoSig = khoSig();
   var today = localDateStrOffset(0);
   db.warehouses = whs.map(function(w){
     var n = nts.find(function(x){ return x.whId === w.id && x.date === today; });
@@ -10749,6 +10775,12 @@ function applyCloud(){
   _shadow = takeShadow();
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }catch(e){}
   if(_needBoot){ _needBoot = false; bootAfterLogin(); }
+  else if(activeTabId() === "tab-kho" && _khoPainted && _oldKhoSig === khoSig()){
+    /* Dữ liệu Kho không đổi (đa số là tiếng vọng của chính lần lưu vừa rồi, hoặc người khác
+       chỉ ghi nhật ký/ghi chú): KHÔNG vẽ lại bảng Kho -> khỏi nhảy trang, khỏi mất ô đang gõ. */
+    _tabDirty["tab-search"] = true; _tabDirty["tab-tx"] = true;
+    try{ if(typeof reconAlertSoon === "function") reconAlertSoon(); }catch(e){}
+  }
   else renderAll();
   setTimeout(cloudPurgeOld, 4000);     // dọn dữ liệu quá hạn trên mạng (mỗi ngày 1 lần)
 }
