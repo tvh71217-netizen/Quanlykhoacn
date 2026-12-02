@@ -6900,7 +6900,14 @@ function buildTonKhoBrandBlocks(whId){
       return { code: it.code, qty: it.qty, counts: counts };
     });
     let totalQty = its.reduce((s, it) => s + (it.qty || 0), 0);
-    return { label: getBrandLabel(brand), total: totalQty, cols: cols, rows: rows };
+    /* BOSCH có rất nhiều date -> không vẽ ma trận cột; mỗi mã ghi gọn 1 dòng "SLxDATE" (VD 1x9F, 1x11F, 2x11I) */
+    let compact = /BOSCH/i.test(String(getBrandLabel(brand) || "")) || /^BOSCH$/i.test(String(brand || ""));
+    if(compact){
+      rows.forEach(r => {
+        r.list = cols.filter(c => r.counts[c.key]).map(c => r.counts[c.key] + "x" + c.label).join(", ");
+      });
+    }
+    return { label: getBrandLabel(brand), total: totalQty, cols: cols, rows: rows, compact: compact };
   });
 }
 /* Kích thước ô CHUẨN, dùng chung cho MỌI hãng (lấy theo cỡ cột date của hãng
@@ -6910,6 +6917,17 @@ function buildTonKhoBrandBlocks(whId){
 const TONKHO_CODE_COL_W = 156; // px — 92 * 1.7, nới theo cỡ chữ tăng 70% để không bị cắt chữ
 const TONKHO_NUM_COL_W  = 41;  // px — 24 * 1.7, dùng chung cho ô "Tồn" và mọi ô date
 function tonKhoBlockHtml(block){
+  if(block.compact){
+    let cbody = block.rows.map(r => {
+      let missing = (r.qty == null || r.qty === 0);
+      let qtyTxt = missing ? "" : `<span class="num">${r.qty}</span>`;
+      return `<tr><td class="code${missing ? " code-missing" : ""}">${escapeHtml(r.code)}</td><td class="qty">${qtyTxt}</td><td class="dlist">${escapeHtml(r.list || "")}</td></tr>`;
+    }).join("");
+    return `<div class="brand-block">
+    <div class="brand-title">${escapeHtml(block.label)} <span class="brand-total">(Tổng: ${block.total})</span></div>
+    <table><colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px"><col></colgroup><thead><tr><th>Mã</th><th>Tồn</th><th>Date</th></tr></thead><tbody>${cbody}</tbody></table>
+  </div>`;
+  }
   let colgroup = `<colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px">` +
     block.cols.map(() => `<col style="width:${TONKHO_NUM_COL_W}px">`).join("") + `</colgroup>`;
   let head = `<thead><tr><th>Mã</th><th>Tồn</th>` +
@@ -7020,6 +7038,7 @@ function buildTonKhoReportHtml(whIds){
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#0a8a2c;font-size:18px;}
     .cnt{font-weight:700;color:#000;font-size:18px;}
+    .dlist{font-weight:700;color:#000;font-size:18px;text-align:left;padding-left:10px;word-break:break-word;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
     /* In trực tiếp bằng hộp thoại in của trình duyệt (chọn "Lưu thành PDF") —
        KHÔNG cần html2canvas/jsPDF nên không phụ thuộc mạng/CDN. Ẩn các nút và
