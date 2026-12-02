@@ -6853,6 +6853,28 @@ function doPrintTonKho(){
   win.document.close();
   closePrintTonKhoModal();
 }
+/* Bỏ tiền tố hãng ở đầu mã khi xuất PDF/PNG (VD "BO 55B19L" -> "55B19L").
+   Tiền tố được coi là của hãng khi: trùng khoá/tên hãng, hoặc là một hãng có trong danh sách,
+   hoặc là viết tắt của tên hãng (chữ đầu trùng, các chữ sau nằm đúng thứ tự: BO~BOSCH, SL~SOLITE, VT~VARTA). */
+function stripBrandPrefixForPrint(code, brand){
+  let disp = String(code || "");
+  let m = disp.match(/^\s*([A-Za-zÀ-ỹ]{1,5})\s+(\S.*)$/);
+  if(!m) return disp;
+  let tok = m[1].toUpperCase(), rest = m[2];
+  let norm = x => String(x || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  let key = norm(brand), label = norm(getBrandLabel(brand));
+  if(tok === key || tok === label) return rest;
+  let known = new Set(getAllBrands().map(norm));
+  if(known.has(tok)) return rest;
+  let isAbbr = full => {
+    if(!full || full.length <= tok.length || full[0] !== tok[0]) return false;
+    let j = 0;
+    for(let i = 0; i < full.length && j < tok.length; i++) if(full[i] === tok[j]) j++;
+    return j === tok.length;
+  };
+  if(isAbbr(key) || isAbbr(label)) return rest;
+  return disp;
+}
 /* Gom mã theo hãng cho một kho, kèm các cột "date" (chữ/số) đang thực sự có,
    sắp theo đúng thứ tự A..M rồi 1..12 (dùng lại dateOrdinal của app). */
 function buildTonKhoBrandBlocks(whId){
@@ -6912,12 +6934,7 @@ function buildTonKhoBrandBlocks(whId){
         counts[k] = (counts[k] || 0) + 1;
       });
       let cells = cols.filter(c => counts[c.key]).map(c => ({ n: counts[c.key], d: c.label }));
-      let disp = String(it.code || "");
-      let bk = String(brand || "").trim();
-      if(bk){
-        let mm = disp.match(new RegExp("^" + bk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+(.+)$", "i"));
-        if(mm) disp = mm[1];
-      }
+      let disp = stripBrandPrefixForPrint(it.code, brand);
       return { code: it.code, disp: disp, qty: it.qty, counts: counts, cells: cells };
     });
     let totalQty = its.reduce((s, it) => s + (it.qty || 0), 0);
