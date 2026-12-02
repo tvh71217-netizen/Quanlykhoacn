@@ -3228,6 +3228,13 @@ function syncPendingDates(it){
     sortItemDates(cp);
     if(cp.dates.join("\u0001") !== before) it.dates = cp.dates;
   }
+  /* SL phải tính CẢ bình BHĐM: số date đã điền > SL mà phần dôi ra không vượt số bình BHĐM
+     -> bình BHĐM chưa được tính vào SL, nâng SL lên cho khớp (VD SL 5, date 12x5 + 10 BHĐM -> SL 6) */
+  if(Array.isArray(it.dates) && it.qty > 0){
+    let fl = it.dates.filter(x => String(x == null ? "" : x).trim() !== "");
+    let bh = fl.filter(isBhdm).length;
+    if(bh > 0 && fl.length > it.qty && fl.length - it.qty <= bh) it.qty = fl.length;
+  }
   if(!(it.qty && it.qty > 0)){ it.pendingDates = false; return; }
   let d = it.dates || [];
   let missing = false;
