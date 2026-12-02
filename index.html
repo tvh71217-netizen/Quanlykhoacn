@@ -6897,7 +6897,8 @@ function buildTonKhoBrandBlocks(whId){
         let k = colKeyOf(d);
         counts[k] = (counts[k] || 0) + 1;
       });
-      return { code: it.code, qty: it.qty, counts: counts };
+      let cells = cols.filter(c => counts[c.key]).map(c => ({ n: counts[c.key], d: c.label }));
+      return { code: it.code, qty: it.qty, counts: counts, cells: cells };
     });
     let totalQty = its.reduce((s, it) => s + (it.qty || 0), 0);
     /* BOSCH có rất nhiều date -> không vẽ ma trận cột; mỗi mã ghi gọn 1 dòng "SLxDATE" (VD 1x9F, 1x11F, 2x11I) */
@@ -6907,7 +6908,8 @@ function buildTonKhoBrandBlocks(whId){
         r.list = cols.filter(c => r.counts[c.key]).map(c => r.counts[c.key] + "x" + c.label).join(", ");
       });
     }
-    return { label: getBrandLabel(brand), total: totalQty, cols: cols, rows: rows, compact: compact };
+    let ncell = Math.max(1, ...rows.map(r => r.cells.length));
+    return { label: getBrandLabel(brand), total: totalQty, cols: cols, rows: rows, compact: false, ncell: ncell };
   });
 }
 /* Kích thước ô CHUẨN, dùng chung cho MỌI hãng (lấy theo cỡ cột date của hãng
@@ -6915,6 +6917,7 @@ function buildTonKhoBrandBlocks(whId){
    to bằng nhau; ô "Mã" cũng lấy chiều dài chuẩn theo tên dài kiểu Bosch, tên
    nào dài hơn sẽ bị cắt bớt ký tự cho vừa (overflow ẩn, không thêm dấu "..."). */
 const TONKHO_CODE_COL_W = 156; // px — 92 * 1.7, nới theo cỡ chữ tăng 70% để không bị cắt chữ
+const TONKHO_DATE_CELL_W = 56; // px — ô SL+date (số lớn, date nhỏ ở góc dưới phải)
 const TONKHO_NUM_COL_W  = 41;  // px — 24 * 1.7, dùng chung cho ô "Tồn" và mọi ô date
 function tonKhoBlockHtml(block){
   if(block.compact){
@@ -6928,14 +6931,14 @@ function tonKhoBlockHtml(block){
     <table><colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px"><col></colgroup><thead><tr><th>Mã</th><th>Tồn</th><th>Date</th></tr></thead><tbody>${cbody}</tbody></table>
   </div>`;
   }
+  let nc = block.ncell || 1;
   let colgroup = `<colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px">` +
-    block.cols.map(() => `<col style="width:${TONKHO_NUM_COL_W}px">`).join("") + `</colgroup>`;
-  let head = `<thead><tr><th>Mã</th><th>Tồn</th>` +
-    block.cols.map(c => `<th>${escapeHtml(c.label)}</th>`).join("") + `</tr></thead>`;
+    Array.from({length: nc}, () => `<col style="width:${TONKHO_DATE_CELL_W}px">`).join("") + `</colgroup>`;
+  let head = `<thead><tr><th>Mã</th><th>Tồn</th><th colspan="${nc}">Date</th></tr></thead>`;
   let body = block.rows.map(r => {
-    let cells = block.cols.map(c => {
-      let v = r.counts[c.key];
-      return `<td>${v ? `<span class="cnt">${v}</span>` : ""}</td>`;
+    let cells = Array.from({length: nc}, (_, i) => {
+      let c = r.cells && r.cells[i];
+      return `<td>${c ? `<span class="cnt">${c.n}</span><span class="dsub">${escapeHtml(c.d)}</span>` : ""}</td>`;
     }).join("");
     let missing = (r.qty == null || r.qty === 0);   // tồn 0 hoặc trống -> để trống + mã tô đỏ
     let qtyTxt = missing ? "" : `<span class="num">${r.qty}</span>`;
@@ -7007,7 +7010,7 @@ function buildTonKhoReportHtml(whIds){
       let norm = x => String(x || "").trim().toUpperCase();
       let otherKey = getAllBrands().find(k => norm(k) === "KHÁC" || norm(getBrandLabel(k)) === "KHÁC");
       let otherLabel = otherKey ? getBrandLabel(otherKey) : "KHÁC";
-      if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [] });
+      if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [], ncell: 1 });
       return bl;
     })()
   }));
@@ -7038,6 +7041,7 @@ function buildTonKhoReportHtml(whIds){
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#0a8a2c;font-size:18px;}
     .cnt{font-weight:700;color:#000;font-size:18px;}
+    .dsub{font-weight:700;color:#555;font-size:12px;vertical-align:sub;margin-left:1px;}
     .dlist{font-weight:700;color:#000;font-size:18px;text-align:left;padding-left:10px;word-break:break-word;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
     /* In trực tiếp bằng hộp thoại in của trình duyệt (chọn "Lưu thành PDF") —
@@ -7083,11 +7087,11 @@ function buildTonKhoReportHtml(whIds){
        chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
        tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
     function tonKhoPngCanvas(kho){
-      var CODE_W = 156, NUM_W = 41, ROW_H = 32, HEAD_H = 28, TITLE_H = 26, PAD = 16, GAP = 18, TOP_H = 44;
+      var CODE_W = 156, NUM_W = 41, DATE_W = 56, ROW_H = 32, HEAD_H = 28, TITLE_H = 26, PAD = 16, GAP = 18, TOP_H = 44;
       var FONT = "Arial, Helvetica, sans-serif";
       var blocks = kho.blocks || [];
       var maxW = 420;
-      blocks.forEach(function(b){ var w = CODE_W + NUM_W * (1 + b.cols.length); if(w > maxW) maxW = w; });
+      blocks.forEach(function(b){ var w = CODE_W + NUM_W + DATE_W * (b.ncell || 1); if(w > maxW) maxW = w; });
       var W = maxW + PAD * 2;
       var H = PAD + TOP_H;
       if(!blocks.length) H += 30;
@@ -7121,10 +7125,10 @@ function buildTonKhoReportHtml(whIds){
         ctx.font = "16px " + FONT; ctx.fillStyle = "#555";
         ctx.fillText("(Tổng: " + b.total + ")", PAD + tw, y + TITLE_H / 2);
         y += TITLE_H;
-        var heads = ["Mã", "Tồn"].concat(b.cols.map(function(c){ return c.label; }));
+        var heads = ["Mã", "Tồn", "Date"];
         var x = PAD;
         heads.forEach(function(t, i){
-          var w = i === 0 ? CODE_W : NUM_W;
+          var w = i === 0 ? CODE_W : (i === 1 ? NUM_W : DATE_W * (b.ncell || 1));
           cell(x, y, w, HEAD_H, "#d6d6d6");
           ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, HEAD_H); ctx.clip();
           ctx.textAlign = "center"; ctx.font = "bold 15px " + FONT; ctx.fillStyle = "#000";
@@ -7150,15 +7154,22 @@ function buildTonKhoReportHtml(whIds){
             ctx.fillText(String(r.qty), x2 + NUM_W / 2, y + ROW_H / 2);
           }
           x2 += NUM_W;
-          b.cols.forEach(function(c){
-            cell(x2, y, NUM_W, ROW_H, fill);
-            var v = r.counts[c.key];
-            if(v){
-              ctx.textAlign = "center"; ctx.font = "bold 18px " + FONT; ctx.fillStyle = "#000";
-              ctx.fillText(String(v), x2 + NUM_W / 2, y + ROW_H / 2);
+          for(var ci = 0; ci < (b.ncell || 1); ci++){
+            cell(x2, y, DATE_W, ROW_H, fill);
+            var cc = r.cells && r.cells[ci];
+            if(cc){
+              var ns = String(cc.n), ds = String(cc.d);
+              ctx.textAlign = "left";
+              ctx.font = "bold 18px " + FONT; var wn = ctx.measureText(ns).width;
+              ctx.font = "bold 12px " + FONT; var wd = ctx.measureText(ds).width;
+              var sx = x2 + (DATE_W - (wn + wd + 1)) / 2;
+              ctx.font = "bold 18px " + FONT; ctx.fillStyle = "#000";
+              ctx.fillText(ns, sx, y + ROW_H / 2);
+              ctx.font = "bold 12px " + FONT; ctx.fillStyle = "#555";
+              ctx.fillText(ds, sx + wn + 1, y + ROW_H / 2 + 6);
             }
-            x2 += NUM_W;
-          });
+            x2 += DATE_W;
+          }
           y += ROW_H;
         });
         y += GAP;
