@@ -6898,7 +6898,13 @@ function buildTonKhoBrandBlocks(whId){
         counts[k] = (counts[k] || 0) + 1;
       });
       let cells = cols.filter(c => counts[c.key]).map(c => ({ n: counts[c.key], d: c.label }));
-      return { code: it.code, qty: it.qty, counts: counts, cells: cells };
+      let disp = String(it.code || "");
+      let bk = String(brand || "").trim();
+      if(bk){
+        let mm = disp.match(new RegExp("^" + bk.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s+(.+)$", "i"));
+        if(mm) disp = mm[1];
+      }
+      return { code: it.code, disp: disp, qty: it.qty, counts: counts, cells: cells };
     });
     let totalQty = its.reduce((s, it) => s + (it.qty || 0), 0);
     /* BOSCH có rất nhiều date -> không vẽ ma trận cột; mỗi mã ghi gọn 1 dòng "SLxDATE" (VD 1x9F, 1x11F, 2x11I) */
@@ -6919,37 +6925,52 @@ function buildTonKhoBrandBlocks(whId){
 const TONKHO_CODE_COL_W = 156; // px — 92 * 1.7, nới theo cỡ chữ tăng 70% để không bị cắt chữ
 const TONKHO_DATE_CELL_W = 56; // px — ô SL+date (số lớn, date nhỏ ở góc dưới phải)
 const TONKHO_NUM_COL_W  = 41;  // px — 24 * 1.7, dùng chung cho ô "Tồn" và mọi ô date
-function tonKhoBlockHtml(block){
-  if(block.compact){
-    let cbody = block.rows.map(r => {
-      let missing = (r.qty == null || r.qty === 0);
-      let qtyTxt = missing ? "" : `<span class="num">${r.qty}</span>`;
-      return `<tr><td class="code${missing ? " code-missing" : ""}">${escapeHtml(r.code)}</td><td class="qty">${qtyTxt}</td><td class="dlist">${escapeHtml(r.list || "")}</td></tr>`;
-    }).join("");
-    return `<div class="brand-block">
-    <div class="brand-title">${escapeHtml(block.label)} <span class="brand-total">(Tổng: ${block.total})</span></div>
-    <table><colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px"><col></colgroup><thead><tr><th>Mã</th><th>Tồn</th><th>Date</th></tr></thead><tbody>${cbody}</tbody></table>
-  </div>`;
+/* ===== Bố cục 1 trang/kho: 3 cột, các hãng xếp hàng-ngang, mỗi hàng hãng được
+   đệm dòng trống cho cao bằng hãng dài nhất để hàng dưới thẳng nhau.
+   KHÁC (nếu có) nằm riêng ở hàng cuối, dưới cột giữa. ===== */
+function tonKhoLayout(blocks){
+  let norm = x => String(x || "").trim().toUpperCase();
+  let main = blocks.filter(b => norm(b.label) !== "KHÁC");
+  let other = blocks.filter(b => norm(b.label) === "KHÁC");
+  let rows = [];
+  for(let i = 0; i < main.length; i += 3){
+    let g = main.slice(i, i + 3);
+    while(g.length < 3) g.push(null);
+    rows.push(g);
   }
-  let nc = block.ncell || 1;
-  let colgroup = `<colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px">` +
-    Array.from({length: nc}, () => `<col style="width:${TONKHO_DATE_CELL_W}px">`).join("") + `</colgroup>`;
-  let head = `<thead><tr><th class="bh">${escapeHtml(block.label)} <span class="brand-total">(${block.total})</span></th><th>Tồn</th><th colspan="${nc}">Date</th></tr></thead>`;
-  let body = block.rows.map(r => {
+  if(other.length) rows.push([null, other[0], null]);
+  return rows;
+}
+function tonKhoPageNc(blocks){
+  return Math.max(3, ...blocks.map(b => b.ncell || 1));
+}
+const TK_CODE_PCT = 35, TK_TON_PCT = 12.5;
+function tonKhoBlockHtml(block, nc, padTo){
+  nc = nc || 3;
+  let datePct = (100 - TK_CODE_PCT - TK_TON_PCT) / nc;
+  let colgroup = `<colgroup><col style="width:${TK_CODE_PCT}%"><col style="width:${TK_TON_PCT}%">` +
+    Array.from({length: nc}, () => `<col style="width:${datePct}%">`).join("") + `</colgroup>`;
+  let head = `<thead><tr><th class="hname">${escapeHtml(block.label)} <span class="brand-total">(${block.total})</span></th><th>Tồn</th><th colspan="${nc}">Date</th></tr></thead>`;
+  let rowsHtml = block.rows.map(r => {
     let cells = Array.from({length: nc}, (_, i) => {
       let c = r.cells && r.cells[i];
       return `<td>${c ? `<span class="cnt">${c.n}</span><span class="dsub">${escapeHtml(c.d)}</span>` : ""}</td>`;
     }).join("");
     let missing = (r.qty == null || r.qty === 0);   // tồn 0 hoặc trống -> để trống + mã tô đỏ
     let qtyTxt = missing ? "" : `<span class="num">${r.qty}</span>`;
-    return `<tr><td class="code${missing ? " code-missing" : ""}">${escapeHtml(r.code)}</td><td class="qty">${qtyTxt}</td>${cells}</tr>`;
+    return `<tr><td class="code${missing ? " code-missing" : ""}">${escapeHtml(r.disp != null ? r.disp : r.code)}</td><td class="qty">${qtyTxt}</td>${cells}</tr>`;
+  });
+  let blankRow = `<tr><td class="code"></td><td class="qty"></td>${Array.from({length: nc}, () => "<td></td>").join("")}</tr>`;
+  while(padTo && rowsHtml.length < padTo) rowsHtml.push(blankRow);
+  return `<div class="brand-block"><table>${colgroup}${head}<tbody>${rowsHtml.join("")}</tbody></table></div>`;
+}
+function tonKhoGroupsHtml(blocks){
+  let nc = tonKhoPageNc(blocks);
+  return tonKhoLayout(blocks).map(g => {
+    let mx = Math.max(...g.map(b => b ? b.rows.length : 0));
+    let cells = g.map(b => b ? tonKhoBlockHtml(b, nc, g.filter(Boolean).length > 1 ? mx : 0) : "<div></div>").join("");
+    return `<div class="row-group">${cells}</div>`;
   }).join("");
-  // thead lặp lại đầu mỗi trang khi bảng bị ngắt trang lúc in (xem CSS
-  // thead{display:table-header-group}); mỗi dòng bọc trong tbody để
-  // tr:nth-child(even) vẫn đếm đúng như trước (thead không tính vào).
-  return `<div class="brand-block">
-    <table>${colgroup}${head}<tbody>${body}</tbody></table>
-  </div>`;
 }
 /* Tên file PDF: "tồn kho <tên kho> <ngày rút gọn>.pdf". Không dùng dấu "/"
    trong tên file (ký tự không hợp lệ trên hầu hết hệ điều hành/điện thoại),
@@ -6987,67 +7008,53 @@ function buildTonKhoReportHtml(whIds){
   // kho nào khi lật qua trang khác), page-break-after:always (CSS có sẵn)
   // tự lo phần ngắt trang — không còn bảng nào tràn qua trang kế nữa.
   let headLine = (whId) => `<div class="report-head">Tồn Kho: <b>${escapeHtml(whName(whId))}</b> &nbsp;&nbsp; Ngày: <b>${dateStr}</b></div>`;
-  let pages = whIds.flatMap(whId => {
+  let pages = whIds.map(whId => {
     let blocks = buildTonKhoBrandBlocks(whId);
-    if(!blocks.length){
-      return [`<div class="report-page">
-        ${headLine(whId)}
-        <div class="report-cols"><div style="padding:10px;color:#888;">(Kho chưa có mã nào)</div></div>
-      </div>`];
-    }
-    return [`<div class="report-page">
+    return `<div class="report-page">
       ${headLine(whId)}
-      <div class="report-cols">${blocks.map(tonKhoBlockHtml).join("")}</div>
-    </div>`];
+      ${blocks.length ? tonKhoGroupsHtml(blocks) : `<div style="padding:10px;color:#888;">(Kho chưa có mã nào)</div>`}
+    </div>`;
   }).join("");
-  let pngData = whIds.map(whId => ({
-    wh: whName(whId),
-    fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, ".png"),
-    blocks: (function(){
-      let bl = buildTonKhoBrandBlocks(whId);
-      /* Hãng "KHÁC" luôn có 1 ảnh, kể cả khi kho này chưa có mã nào (tồn 0) */
-      let norm = x => String(x || "").trim().toUpperCase();
-      let otherKey = getAllBrands().find(k => norm(k) === "KHÁC" || norm(getBrandLabel(k)) === "KHÁC");
-      let otherLabel = otherKey ? getBrandLabel(otherKey) : "KHÁC";
-      if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [], ncell: 1 });
-      return bl;
-    })()
-  }));
+  let pngData = whIds.map(whId => {
+    let bl = buildTonKhoBrandBlocks(whId);
+    /* Hãng "KHÁC" luôn có mặt, kể cả khi kho này chưa có mã nào (tồn 0) */
+    let norm = x => String(x || "").trim().toUpperCase();
+    let otherKey = getAllBrands().find(k => norm(k) === "KHÁC" || norm(getBrandLabel(k)) === "KHÁC");
+    let otherLabel = otherKey ? getBrandLabel(otherKey) : "KHÁC";
+    if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [], ncell: 1 });
+    return {
+      wh: whName(whId),
+      fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, ".png"),
+      nc: tonKhoPageNc(bl),
+      rows: tonKhoLayout(bl).map(g => g.map(b => b ? { label: b.label, total: b.total, rows: b.rows.map(r => ({ code: r.disp != null ? r.disp : r.code, qty: r.qty, cells: r.cells })) } : null))
+    };
+  });
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(pageTitle)}</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" onerror="window.__tonKhoLibErr=(window.__tonKhoLibErr||'')+'html2canvas '"><\/script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" onerror="window.__tonKhoLibErr=(window.__tonKhoLibErr||'')+'jsPDF '"><\/script>
   <style>
     *{box-sizing:border-box;}
     body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#000;}
-    /* Khổ trang cố định = đúng khổ A4 ngang sẽ xuất ra, để màn hình xem trước và
-       file PDF xuất ra giống hệt nhau (không lệch giữa xem và file chia sẻ). */
-    .report-page{width:297mm;min-height:210mm;padding:6mm;}
-    /* Cỡ chữ toàn bộ báo cáo tăng 70% so với bản gốc (7.5px/9.5px/10.5px/14px). */
-    .report-head{font-size:24px;font-weight:700;margin-bottom:10px;}
-    /* Dùng flex-wrap thay vì grid 3-cột cố định: mỗi khối hãng rộng theo đúng
-       số cột date thực có của nó rồi tự xuống dòng khi hết chỗ ngang — nhờ vậy
-       không khối nào bị đẩy vào một cột quá hẹp rồi bị cắt/phải cuộn ngang. */
-    .report-cols{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;}
-    .brand-block{margin-bottom:14px;}
-    .brand-title{font-weight:700;font-size:16px;margin:0 0 3px;white-space:nowrap;}
-    .brand-total{font-weight:400;color:#555;}
-    table{border-collapse:collapse;width:auto;font-size:13px;table-layout:fixed;}
-    th,td{border:1px solid #8c8c8c;padding:2px 3px;text-align:center;overflow:hidden;
-      white-space:nowrap;box-sizing:border-box;}
-    th{background:#d6d6d6;font-weight:700;font-size:15px;}
-    th.bh{text-align:left;padding-left:7px;font-size:17px;}
-    th.bh .brand-total{font-size:14px;}
-    tr:nth-child(even){background:#eceff3;}
-    td.code{text-align:left;font-weight:600;padding:5px 7px;font-size:15px;}
+    /* 1 trang A4 ĐỨNG cho mỗi kho: 3 cột hãng, bảng đo theo % nên co giãn đúng khi in. */
+    .report-page{width:210mm;min-height:297mm;padding:7mm 6mm;}
+    .report-head{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700;
+      padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid #999;}
+    .row-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;margin-bottom:12px;
+      break-inside:avoid;page-break-inside:avoid;}
+    .brand-block{min-width:0;}
+    table{border-collapse:collapse;width:100%;table-layout:fixed;}
+    th,td{border:1px solid #b9bec6;padding:0 3px;text-align:center;overflow:hidden;white-space:nowrap;
+      box-sizing:border-box;height:23px;line-height:1;}
+    th{background:#d5d9df;font-weight:700;font-size:10.5px;height:24px;}
+    th.hname{text-align:left;font-size:13px;padding-left:5px;}
+    .brand-total{font-weight:400;color:#555;font-size:10px;}
+    tbody tr:nth-child(even){background:#e8eef6;}
+    td.code{text-align:left;font-weight:700;font-size:11.5px;padding-left:4px;}
     td.code.code-missing{color:#c0392b;}
-    .num{font-weight:700;color:#0a8a2c;font-size:18px;}
-    .cnt{font-weight:700;color:#000;font-size:18px;}
-    .dsub{font-weight:700;color:#555;font-size:12px;vertical-align:sub;margin-left:1px;}
-    .dlist{font-weight:700;color:#000;font-size:18px;text-align:left;padding-left:10px;word-break:break-word;}
+    .num{font-weight:700;color:#1b7a37;font-size:13.5px;}
+    .cnt{font-weight:700;color:#000;font-size:14px;}
+    .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
-    /* In trực tiếp bằng hộp thoại in của trình duyệt (chọn "Lưu thành PDF") —
-       KHÔNG cần html2canvas/jsPDF nên không phụ thuộc mạng/CDN. Ẩn các nút và
-       khung nhật ký debug khi in, mỗi kho một trang khổ A4 ngang. */
     #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
       color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
       font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.3);}
@@ -7058,16 +7065,11 @@ function buildTonKhoReportHtml(whIds){
       #btnPrintNative,#btnPng,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;}
       body{background:#fff;}
-      .report-page{box-shadow:none;margin:0;width:auto;min-height:0;page-break-after:always;}
+      .report-page{box-shadow:none;margin:0;width:auto;min-height:0;padding:0;page-break-after:always;}
       .report-page:last-child{page-break-after:auto;}
-      /* Mỗi khối hãng cố giữ TRỌN VẸN trên một trang thay vì cắt ngang giữa
-         bảng (bảng nào dài quá 1 trang thì buộc phải ngắt, nhưng nhờ
-         thead{display:table-header-group} bên dưới nên trang kế tiếp vẫn
-         có lại đúng hàng tiêu đề cột thay vì để trống không biết cột nào). */
-      .brand-block{break-inside:avoid;page-break-inside:avoid;}
       thead{display:table-header-group;}
       tbody tr{break-inside:avoid;page-break-inside:avoid;}
-      @page{size:A4 landscape;margin:8mm;}
+      @page{size:A4 portrait;margin:8mm;}
     }
   </style></head>
   <body>
@@ -7087,95 +7089,102 @@ function buildTonKhoReportHtml(whIds){
     /* Xuất PNG: TỰ VẼ bảng lên canvas từ dữ liệu (không dùng html2canvas/CDN) nên
        chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
        tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
-    function tonKhoPngCanvas(kho){
-      var CODE_W = 156, NUM_W = 41, DATE_W = 56, ROW_H = 32, HEAD_H = 28, TITLE_H = 0, PAD = 16, GAP = 18, TOP_H = 44;
+    function tonKhoPngCanvas(k){
+      var W = 1654, M = 44, GAP = 26, CW = Math.floor((W - 2 * M - 2 * GAP) / 3);
+      var NC = k.nc || 3, CODE_W = 176, TON_W = 62, DW = Math.floor((CW - CODE_W - TON_W) / NC);
+      var RH = 48, HH = 50, TOP = 128, GG = 22;
+      var LINE = "#b9bec6", HEAD = "#d5d9df", ZEBRA = "#e8eef6", GREEN = "#1b7a37", RED = "#c0392b", SUB = "#555555";
       var FONT = "Arial, Helvetica, sans-serif";
-      var blocks = kho.blocks || [];
-      var maxW = 420;
-      blocks.forEach(function(b){ var w = CODE_W + NUM_W + DATE_W * (b.ncell || 1); if(w > maxW) maxW = w; });
-      var W = maxW + PAD * 2;
-      var H = PAD + TOP_H;
-      if(!blocks.length) H += 30;
-      blocks.forEach(function(b){ H += TITLE_H + HEAD_H + b.rows.length * ROW_H + GAP; });
-      H += PAD - GAP;
-      var scale = 3;
-      while(W * scale * H * scale > 14000000 && scale > 1) scale -= 0.25;
+      var counts = k.rows.map(function(g){
+        var mx = 0, multi = g.filter(Boolean).length > 1;
+        g.forEach(function(b){ if(b) mx = Math.max(mx, b.rows.length); });
+        return multi ? mx : (g.filter(Boolean)[0] ? g.filter(Boolean)[0].rows.length : 0);
+      });
+      var H = TOP;
+      counts.forEach(function(n){ H += HH + n * RH + GG; });
+      H += 20;
+      var scale = 2;
+      while(W * scale * H * scale > 16000000 && scale > 1) scale -= 0.25;
       var cv = document.createElement("canvas");
       cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
       var ctx = cv.getContext("2d");
       ctx.scale(scale, scale);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#000"; ctx.textAlign = "left";
-      ctx.font = "bold 24px " + FONT;
-      ctx.fillText("Tồn Kho: " + kho.wh + "     Ngày: " + TONKHO_PNG_DATE, PAD, PAD + 14);
-      var y = PAD + TOP_H;
-      if(!blocks.length){
-        ctx.font = "15px " + FONT; ctx.fillStyle = "#888";
-        ctx.fillText("(Kho chưa có mã nào)", PAD, y + 12);
+      ctx.fillStyle = "#000"; ctx.textAlign = "left"; ctx.font = "bold 32px " + FONT;
+      ctx.fillText("Tồn Kho: " + k.wh, M, 70);
+      ctx.textAlign = "right";
+      ctx.fillText("Ngày: " + TONKHO_PNG_DATE, W - M, 70);
+      ctx.strokeStyle = "#999"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(M, 104); ctx.lineTo(W - M, 104); ctx.stroke();
+      function cell(x, y, w, h, fill){
+        ctx.fillStyle = fill || "#ffffff"; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
       }
-      function cell(x, yy, w, h, fill){
-        if(fill){ ctx.fillStyle = fill; ctx.fillRect(x, yy, w, h); }
-        ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 1;
-        ctx.strokeRect(x + 0.5, yy + 0.5, w - 1, h - 1);
-      }
-      blocks.forEach(function(b){
-        var heads = [b.label, "Tồn", "Date"];
-        var x = PAD;
-        heads.forEach(function(t, i){
-          var w = i === 0 ? CODE_W : (i === 1 ? NUM_W : DATE_W * (b.ncell || 1));
-          cell(x, y, w, HEAD_H, "#d6d6d6");
-          ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, HEAD_H); ctx.clip();
-          if(i === 0){
-            ctx.textAlign = "left"; ctx.font = "bold 17px " + FONT; ctx.fillStyle = "#000";
-            ctx.fillText(t, x + 7, y + HEAD_H / 2);
-            var tw0 = ctx.measureText(t + " ").width;
-            ctx.font = "14px " + FONT; ctx.fillStyle = "#555";
-            ctx.fillText("(" + b.total + ")", x + 7 + tw0, y + HEAD_H / 2);
-          } else {
-            ctx.textAlign = "center"; ctx.font = "bold 15px " + FONT; ctx.fillStyle = "#000";
-            ctx.fillText(t, x + w / 2, y + HEAD_H / 2);
+      function drawBlock(x, y, b, padTo){
+        cell(x, y, CODE_W, HH, HEAD);
+        cell(x + CODE_W, y, TON_W, HH, HEAD);
+        cell(x + CODE_W + TON_W, y, DW * NC, HH, HEAD);
+        var fs = 26, tot = "(" + b.total + ")";
+        function fits(){
+          ctx.font = "bold " + fs + "px " + FONT; var a = ctx.measureText(b.label + " ").width;
+          ctx.font = (fs - 7) + "px " + FONT; var c = ctx.measureText(tot).width;
+          return a + c;
+        }
+        while(fits() > CODE_W - 14 && fs > 14) fs--;
+        ctx.textAlign = "left"; ctx.font = "bold " + fs + "px " + FONT; ctx.fillStyle = "#000";
+        ctx.fillText(b.label, x + 8, y + HH / 2);
+        var nw = ctx.measureText(b.label + " ").width;
+        ctx.font = (fs - 7) + "px " + FONT; ctx.fillStyle = SUB;
+        ctx.fillText(tot, x + 8 + nw, y + HH / 2 + 1);
+        ctx.textAlign = "center"; ctx.font = "bold 21px " + FONT; ctx.fillStyle = "#000";
+        ctx.fillText("Tồn", x + CODE_W + TON_W / 2, y + HH / 2);
+        ctx.fillText("Date", x + CODE_W + TON_W + DW * NC / 2, y + HH / 2);
+        var yy = y + HH;
+        var n = Math.max(padTo, b.rows.length);
+        for(var i = 0; i < n; i++){
+          var r = b.rows[i];
+          var fill = (i % 2 === 1) ? ZEBRA : "#ffffff";
+          var missing = r && (r.qty == null || r.qty === 0);
+          cell(x, yy, CODE_W, RH, fill);
+          cell(x + CODE_W, yy, TON_W, RH, fill);
+          if(r){
+            ctx.save(); ctx.beginPath(); ctx.rect(x, yy, CODE_W, RH); ctx.clip();
+            ctx.textAlign = "left"; ctx.font = "bold 24px " + FONT;
+            ctx.fillStyle = missing ? RED : "#111";
+            ctx.fillText(r.code, x + 8, yy + RH / 2);
+            ctx.restore();
+            if(!missing){
+              ctx.textAlign = "center"; ctx.font = "bold 28px " + FONT; ctx.fillStyle = GREEN;
+              ctx.fillText(String(r.qty), x + CODE_W + TON_W / 2, yy + RH / 2);
+            }
           }
-          ctx.restore();
-          x += w;
-        });
-        y += HEAD_H;
-        b.rows.forEach(function(r, ri){
-          var fill = (ri % 2 === 1) ? "#eceff3" : null;
-          var missing = (r.qty == null || r.qty === 0);
-          var x2 = PAD;
-          cell(x2, y, CODE_W, ROW_H, fill);
-          ctx.save(); ctx.beginPath(); ctx.rect(x2, y, CODE_W, ROW_H); ctx.clip();
-          ctx.textAlign = "left"; ctx.font = "bold 15px " + FONT;
-          ctx.fillStyle = missing ? "#c0392b" : "#000";
-          ctx.fillText(r.code, x2 + 7, y + ROW_H / 2);
-          ctx.restore();
-          x2 += CODE_W;
-          cell(x2, y, NUM_W, ROW_H, fill);
-          if(!missing){
-            ctx.textAlign = "center"; ctx.font = "bold 18px " + FONT; ctx.fillStyle = "#0a8a2c";
-            ctx.fillText(String(r.qty), x2 + NUM_W / 2, y + ROW_H / 2);
-          }
-          x2 += NUM_W;
-          for(var ci = 0; ci < (b.ncell || 1); ci++){
-            cell(x2, y, DATE_W, ROW_H, fill);
-            var cc = r.cells && r.cells[ci];
+          for(var c = 0; c < NC; c++){
+            var cx = x + CODE_W + TON_W + c * DW;
+            cell(cx, yy, DW, RH, fill);
+            var cc = r && r.cells && r.cells[c];
             if(cc){
               var ns = String(cc.n), ds = String(cc.d);
               ctx.textAlign = "left";
-              ctx.font = "bold 18px " + FONT; var wn = ctx.measureText(ns).width;
-              ctx.font = "bold 12px " + FONT; var wd = ctx.measureText(ds).width;
-              var sx = x2 + (DATE_W - (wn + wd + 1)) / 2;
-              ctx.font = "bold 18px " + FONT; ctx.fillStyle = "#000";
-              ctx.fillText(ns, sx, y + ROW_H / 2);
-              ctx.font = "bold 12px " + FONT; ctx.fillStyle = "#555";
-              ctx.fillText(ds, sx + wn + 1, y + ROW_H / 2 + 6);
+              ctx.font = "bold 29px " + FONT; var wn = ctx.measureText(ns).width;
+              ctx.font = "bold 16px " + FONT; var wd = ctx.measureText(ds).width;
+              var sx = cx + (DW - (wn + wd + 1)) / 2;
+              ctx.font = "bold 29px " + FONT; ctx.fillStyle = "#000";
+              ctx.fillText(ns, sx, yy + RH / 2);
+              ctx.font = "bold 16px " + FONT; ctx.fillStyle = SUB;
+              ctx.fillText(ds, sx + wn + 1, yy + RH / 2 + 9);
             }
-            x2 += DATE_W;
           }
-          y += ROW_H;
+          yy += RH;
+        }
+      }
+      var y0 = TOP;
+      k.rows.forEach(function(g, gi){
+        g.forEach(function(b, ci){
+          if(b) drawBlock(M + ci * (CW + GAP), y0, b, counts[gi]);
         });
-        y += GAP;
+        y0 += HH + counts[gi] * RH + GG;
       });
       return cv;
     }
@@ -7187,16 +7196,11 @@ function buildTonKhoReportHtml(whIds){
         var files = [];
         for(var i = 0; i < TONKHO_PNG_DATA.length; i++){
           var k = TONKHO_PNG_DATA[i];
-          for(var bi = 0; bi < k.blocks.length; bi++){
-            var b = k.blocks[bi];
-            var cv = tonKhoPngCanvas({ wh: k.wh, blocks: [b] });
-            var safe = String(b.label).replace(/[\\\/:*?"<>|]/g, "-");
-            var fname = k.fname.replace(/\.png$/, " - " + safe + ".png");
-            tonKhoLog("Đã vẽ " + fname + ": " + cv.width + "x" + cv.height + "px.");
-            var blob = await new Promise(function(res){ cv.toBlob(res, "image/png"); });
-            if(!blob) throw new Error("Không tạo được ảnh " + b.label);
-            files.push(new File([blob], fname, { type: "image/png" }));
-          }
+          var cv = tonKhoPngCanvas(k);
+          tonKhoLog("Đã vẽ " + k.fname + ": " + cv.width + "x" + cv.height + "px.");
+          var blob = await new Promise(function(res){ cv.toBlob(res, "image/png"); });
+          if(!blob) throw new Error("Không tạo được ảnh " + k.wh);
+          files.push(new File([blob], k.fname, { type: "image/png" }));
         }
         if(!files.length) throw new Error("Kho chưa có hãng nào để xuất");
         var shared = false;
