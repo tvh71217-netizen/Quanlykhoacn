@@ -10443,8 +10443,60 @@ function setSync(state, text){
   /* Chưa đồng bộ (chip ⏳) -> cả app chớp đỏ; chỉ khi đã đăng nhập (thanh user-bar đang hiện) */
   var bar = document.getElementById("userBar");
   document.body.classList.toggle("unsynced", state === "wait" && !!bar && bar.style.display !== "none");
+  /* Chip đỏ "chưa đồng bộ" -> hiện thanh báo kèm lý do; hết đỏ thì tự ẩn */
+  try{
+    if(state === "wait" && /chưa đồng bộ/.test(text) && bar && bar.style.display !== "none") showSyncAlert();
+    else if(state !== "wait" || /đã đồng bộ/.test(text)) hideSyncAlert();
+  }catch(e){}
 }
-var APP_BUILD = "2026-11-26-c", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
+function syncReasonText(){
+  var now = Date.now();
+  if(_errAt && now - _errAt < 60000 && _errNow){
+    var hint = "";
+    if(/unavailable/.test(_errNow)) hint = "\n→ Mạng chập chờn hoặc bị chặn kết nối tới máy chủ.";
+    else if(/permission-denied/.test(_errNow)) hint = "\n→ Tài khoản chưa được cấp quyền ghi (báo quản lý / kiểm tra Rules).";
+    else if(/resource-exhausted/.test(_errNow)) hint = "\n→ Hết quota Firebase hôm nay.";
+    else if(/failed-precondition/.test(_errNow)) hint = "\n→ Lưu tạm đang bị tab khác giữ; đóng tab thừa rồi tải lại.";
+    return "Lỗi: " + _errNow + hint;
+  }
+  var names = Object.keys(_pend).filter(function(k){ return _pend[k]; });
+  var secs = 0;
+  names.forEach(function(k){ if(_pendSince[k]) secs = Math.max(secs, Math.round((now - _pendSince[k]) / 1000)); });
+  return "Máy chủ chưa xác nhận" + (names.length ? " (" + names.join(", ") + ")" : "") +
+         (secs ? " sau " + secs + " giây" : "") + ". Mạng: " + (navigator.onLine ? "có" : "MẤT") +
+         (document.hidden ? " · app đang ở nền" : "") + ".";
+}
+function showSyncAlert(){
+  var el = document.getElementById("syncAlert");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "syncAlert";
+    el.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);" +
+      "z-index:99999;background:#b3261e;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;" +
+      "line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:pre-line;display:flex;gap:10px;align-items:flex-start;";
+    el.innerHTML = '<div id="syncAlertTxt" style="flex:1;"></div>' +
+      '<div id="syncAlertX" style="font-size:18px;line-height:1;padding:0 4px;">✕</div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", function(ev){
+      if(ev.target && ev.target.id === "syncAlertX"){ el.style.display = "none"; return; }
+      showSyncInfo();
+    });
+  }
+  var msg = syncReasonText();
+  document.getElementById("syncAlertTxt").textContent = "⚠️ Chưa đồng bộ lên máy chủ\n" + msg + "\n(Chạm để xem chi tiết)";
+  el.style.display = "flex";
+  /* Ghi vào danh sách "lỗi gần đây" để xem lại trong hộp thông tin của chip */
+  try{
+    _errLog.push(new Date().toLocaleTimeString("vi-VN") + " · chip đỏ · " + msg.replace(/\s+/g, " ").slice(0, 160));
+    if(_errLog.length > 5) _errLog.shift();
+  }catch(e){}
+}
+function hideSyncAlert(){
+  var el = document.getElementById("syncAlert");
+  if(el) el.style.display = "none";
+}
+var APP_BUILD = "2026-12-02-a", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
+var _pendSince = {}, _errAt = 0, _errNow = "";
 var _resumeUntil = 0, RESUME_GRACE_MS = 4000, _persistFail = "";
 /* Chip đồng bộ: ghi bình thường được máy chủ xác nhận trong chưa tới 1 giây, nên chỉ báo đỏ
    khi việc chờ kéo dài quá 2,5 giây (mất mạng / bị từ chối) — không chớp đỏ sau mỗi thao tác.
@@ -10539,6 +10591,7 @@ function cloudError(e, where){
     if(_errLog.length > 5) _errLog.shift();
   }catch(_){}
   _lastCloudErr = String((e && e.code) || e || "?") + " lúc " + new Date().toLocaleTimeString("vi-VN");
+  _errNow = String((e && e.code) || e || "?") + " (" + (where || "?") + ")"; _errAt = Date.now();
   setSync("wait", "⏳ chưa đồng bộ");
   var m = String(e && e.code || e || "");
   if(/permission-denied/.test(m) && !_cloudErrShown){
@@ -10557,6 +10610,9 @@ function cloudInit(){
   firebase.initializeApp(FB_CONFIG);
   fbAuth = firebase.auth();
   fbDb = firebase.firestore();
+  /* Khiên chặn theo dõi / proxy hay làm kênh streaming của Firestore treo, phải chờ timeout
+     rất lâu mới được xác nhận -> chip đỏ dù mạng tốt. Cho Firestore tự chuyển sang long-polling. */
+  try{ fbDb.settings({ experimentalAutoDetectLongPolling: true, merge: true }); }catch(e){}
   /* Giữ đăng nhập: LOCAL nghĩa là đóng trình duyệt mở lại vẫn còn.
      Firebase mặc định đã là LOCAL nhưng nó nằm ở IndexedDB — trình duyệt chặn
      lưu trữ (chế độ ẩn danh, "xoá dữ liệu khi thoát", chặn cookie bên thứ ba)
@@ -10631,6 +10687,7 @@ function startCloudListeners(){
           var o = d.data() || {}; o.id = d.id; return o;
         });
         _pend[c] = !!snap.metadata.hasPendingWrites;
+        if(_pend[c]){ if(!_pendSince[c]) _pendSince[c] = Date.now(); } else _pendSince[c] = 0;
         refreshSyncChip();
         applyCloudSoon();
       }, onErr);
@@ -10801,7 +10858,7 @@ function cloudAudit(kind, text){
   }).catch(function(){});
 }
 
-var _syncTimer = null;
+var _syncTimer = null, _sendRetry = 0, _sendRetryTimer = null;
 function cloudSyncSoon(){
   if(!CLOUD_ON) return;
   clearTimeout(_syncTimer);
@@ -11099,8 +11156,16 @@ function cloudSync(force){
   _shadow = takeShadow();
   setSync("wait", "⏳ đang gửi…");
   commitInChunks(ops)
-    .then(function(){ setSync("ok", "☁ đã đồng bộ"); })
-    .catch(function(e){ _shadow = prev; cloudError(e, "gửi thay đổi lên máy chủ"); });
+    .then(function(){ _sendRetry = 0; setSync("ok", "☁ đã đồng bộ"); })
+    .catch(function(e){
+      _shadow = prev; cloudError(e, "gửi thay đổi lên máy chủ");
+      /* Gửi lỗi một lần là trước đây đứng đó tới khi có thao tác mới. Giờ tự gửi lại
+         (2s, 4s, ... tối đa 20s), trừ lỗi quyền vì thử lại vô ích. */
+      if(/permission-denied|unauthenticated/.test(String((e && e.code) || ""))) return;
+      _sendRetry = Math.min(_sendRetry + 1, 10);
+      clearTimeout(_sendRetryTimer);
+      _sendRetryTimer = setTimeout(function(){ cloudSync(true); }, Math.min(20000, 2000 * _sendRetry));
+    });
 }
 
 /* ================= NHẬT KÝ THAO TÁC ================= */
