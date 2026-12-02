@@ -6995,10 +6995,10 @@ function buildTonKhoReportHtml(whIds){
         <div class="report-cols"><div style="padding:10px;color:#888;">(Kho chưa có mã nào)</div></div>
       </div>`];
     }
-    return blocks.map(block => `<div class="report-page">
+    return [`<div class="report-page">
       ${headLine(whId)}
-      <div class="report-cols">${tonKhoBlockHtml(block)}</div>
-    </div>`);
+      <div class="report-cols">${blocks.map(tonKhoBlockHtml).join("")}</div>
+    </div>`];
   }).join("");
   let pngData = whIds.map(whId => ({
     wh: whName(whId),
