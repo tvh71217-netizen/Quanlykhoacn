@@ -563,6 +563,20 @@ body.kb-open{padding-bottom:340px;}
   #codeSugBar button{flex:0 0 auto;font-size:15px;font-weight:600;line-height:1;padding:9px 14px;border-radius:999px;
     border:1px solid var(--brand);background:#eef5f0;color:var(--brand-dark);touch-action:manipulation;}
   #codeSugBar button:active{background:var(--brand);color:#fff;}
+
+  /* ===== BẢNG KHO GỌN: thu chiều cao mỗi dòng =====
+     Giữ cỡ chữ 16px ở ô nhập (tránh iPhone tự zoom), chỉ bớt đệm dọc, lề ô date và dòng chữ. */
+  #tab-kho table th, #tab-kho table td{padding-top:2px;padding-bottom:2px;vertical-align:middle;line-height:1.15;}
+  body.view-mobile #tab-kho table th, body.view-mobile #tab-kho table td{padding-top:2px;padding-bottom:2px;}
+  #tab-kho table .small-input{padding:2px 2px !important;line-height:1.2;}
+  #tab-kho table select{padding:2px 2px !important;}
+  #tab-kho table .notes-input{padding:3px 6px;line-height:1.2;}
+  #tab-kho .date-chip{padding:1px 1px !important;margin:1px !important;line-height:1.2;}
+  #tab-kho .item-code-cell{line-height:1.2;}
+  #tab-kho .badge{padding:1px 7px;}
+  #tab-kho button.danger, #tab-kho button.edit-btn, #tab-kho .done-btn{padding:2px 7px !important;}
+  #tab-kho .row-actions{gap:2px;}
+  #tab-kho .brand-row td{padding-top:2px;padding-bottom:2px;}
 </style>
 </head>
 <body>
