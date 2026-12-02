@@ -6934,7 +6934,7 @@ function tonKhoBlockHtml(block){
   let nc = block.ncell || 1;
   let colgroup = `<colgroup><col style="width:${TONKHO_CODE_COL_W}px"><col style="width:${TONKHO_NUM_COL_W}px">` +
     Array.from({length: nc}, () => `<col style="width:${TONKHO_DATE_CELL_W}px">`).join("") + `</colgroup>`;
-  let head = `<thead><tr><th>Mã</th><th>Tồn</th><th colspan="${nc}">Date</th></tr></thead>`;
+  let head = `<thead><tr><th class="bh">${escapeHtml(block.label)} <span class="brand-total">(${block.total})</span></th><th>Tồn</th><th colspan="${nc}">Date</th></tr></thead>`;
   let body = block.rows.map(r => {
     let cells = Array.from({length: nc}, (_, i) => {
       let c = r.cells && r.cells[i];
@@ -6948,7 +6948,6 @@ function tonKhoBlockHtml(block){
   // thead{display:table-header-group}); mỗi dòng bọc trong tbody để
   // tr:nth-child(even) vẫn đếm đúng như trước (thead không tính vào).
   return `<div class="brand-block">
-    <div class="brand-title">${escapeHtml(block.label)} <span class="brand-total">(Tổng: ${block.total})</span></div>
     <table>${colgroup}${head}<tbody>${body}</tbody></table>
   </div>`;
 }
@@ -7033,10 +7032,12 @@ function buildTonKhoReportHtml(whIds){
     .brand-title{font-weight:700;font-size:16px;margin:0 0 3px;white-space:nowrap;}
     .brand-total{font-weight:400;color:#555;}
     table{border-collapse:collapse;width:auto;font-size:13px;table-layout:fixed;}
-    th,td{border:1px solid #ccc;padding:2px 3px;text-align:center;overflow:hidden;
+    th,td{border:1px solid #8c8c8c;padding:2px 3px;text-align:center;overflow:hidden;
       white-space:nowrap;box-sizing:border-box;}
     th{background:#d6d6d6;font-weight:700;font-size:15px;}
-    tr:nth-child(even){background:#f5f5f5;}
+    th.bh{text-align:left;padding-left:7px;font-size:17px;}
+    th.bh .brand-total{font-size:14px;}
+    tr:nth-child(even){background:#eceff3;}
     td.code{text-align:left;font-weight:600;padding:5px 7px;font-size:15px;}
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#0a8a2c;font-size:18px;}
@@ -7087,7 +7088,7 @@ function buildTonKhoReportHtml(whIds){
        chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
        tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
     function tonKhoPngCanvas(kho){
-      var CODE_W = 156, NUM_W = 41, DATE_W = 56, ROW_H = 32, HEAD_H = 28, TITLE_H = 26, PAD = 16, GAP = 18, TOP_H = 44;
+      var CODE_W = 156, NUM_W = 41, DATE_W = 56, ROW_H = 32, HEAD_H = 28, TITLE_H = 0, PAD = 16, GAP = 18, TOP_H = 44;
       var FONT = "Arial, Helvetica, sans-serif";
       var blocks = kho.blocks || [];
       var maxW = 420;
@@ -7115,30 +7116,32 @@ function buildTonKhoReportHtml(whIds){
       }
       function cell(x, yy, w, h, fill){
         if(fill){ ctx.fillStyle = fill; ctx.fillRect(x, yy, w, h); }
-        ctx.strokeStyle = "#ccc"; ctx.lineWidth = 1;
+        ctx.strokeStyle = "#8c8c8c"; ctx.lineWidth = 1;
         ctx.strokeRect(x + 0.5, yy + 0.5, w - 1, h - 1);
       }
       blocks.forEach(function(b){
-        ctx.textAlign = "left"; ctx.font = "bold 16px " + FONT; ctx.fillStyle = "#000";
-        ctx.fillText(b.label, PAD, y + TITLE_H / 2);
-        var tw = ctx.measureText(b.label + " ").width;
-        ctx.font = "16px " + FONT; ctx.fillStyle = "#555";
-        ctx.fillText("(Tổng: " + b.total + ")", PAD + tw, y + TITLE_H / 2);
-        y += TITLE_H;
-        var heads = ["Mã", "Tồn", "Date"];
+        var heads = [b.label, "Tồn", "Date"];
         var x = PAD;
         heads.forEach(function(t, i){
           var w = i === 0 ? CODE_W : (i === 1 ? NUM_W : DATE_W * (b.ncell || 1));
           cell(x, y, w, HEAD_H, "#d6d6d6");
           ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, HEAD_H); ctx.clip();
-          ctx.textAlign = "center"; ctx.font = "bold 15px " + FONT; ctx.fillStyle = "#000";
-          ctx.fillText(t, x + w / 2, y + HEAD_H / 2);
+          if(i === 0){
+            ctx.textAlign = "left"; ctx.font = "bold 17px " + FONT; ctx.fillStyle = "#000";
+            ctx.fillText(t, x + 7, y + HEAD_H / 2);
+            var tw0 = ctx.measureText(t + " ").width;
+            ctx.font = "14px " + FONT; ctx.fillStyle = "#555";
+            ctx.fillText("(" + b.total + ")", x + 7 + tw0, y + HEAD_H / 2);
+          } else {
+            ctx.textAlign = "center"; ctx.font = "bold 15px " + FONT; ctx.fillStyle = "#000";
+            ctx.fillText(t, x + w / 2, y + HEAD_H / 2);
+          }
           ctx.restore();
           x += w;
         });
         y += HEAD_H;
         b.rows.forEach(function(r, ri){
-          var fill = (ri % 2 === 1) ? "#f5f5f5" : null;
+          var fill = (ri % 2 === 1) ? "#eceff3" : null;
           var missing = (r.qty == null || r.qty === 0);
           var x2 = PAD;
           cell(x2, y, CODE_W, ROW_H, fill);
