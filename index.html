@@ -7123,7 +7123,7 @@ function buildTonKhoReportHtml(whIds){
     function tonKhoPngCanvas(k){
       var W = 1654, M = 44, GAP = 26, CW = Math.floor((W - 2 * M - 2 * GAP) / 3);
       var NC = k.nc || 3, CODE_W = 176, TON_W = 62, DW = Math.floor((CW - CODE_W - TON_W) / NC);
-      var RH = 48, HH = 50, TOP = 128, GG = 22;
+      var RH = 58, HH = 54, TOP = 128, GG = 22;
       var LINE = "#b9bec6", HEAD = "#d5d9df", ZEBRA = "#e8eef6", GREEN = "#1b7a37", RED = "#c0392b", SUB = "#555555";
       var FONT = "Arial, Helvetica, sans-serif";
       var counts = k.rows.map(function(g){
@@ -7182,12 +7182,12 @@ function buildTonKhoReportHtml(whIds){
           cell(x + CODE_W, yy, TON_W, RH, fill);
           if(r){
             ctx.save(); ctx.beginPath(); ctx.rect(x, yy, CODE_W, RH); ctx.clip();
-            ctx.textAlign = "left"; ctx.font = "bold 24px " + FONT;
+            ctx.textAlign = "left"; ctx.font = "bold 26px " + FONT;
             ctx.fillStyle = missing ? RED : "#111";
             ctx.fillText(r.code, x + 8, yy + RH / 2);
             ctx.restore();
             if(!missing){
-              ctx.textAlign = "center"; ctx.font = "bold 28px " + FONT; ctx.fillStyle = GREEN;
+              ctx.textAlign = "center"; ctx.font = "bold 32px " + FONT; ctx.fillStyle = GREEN;
               ctx.fillText(String(r.qty), x + CODE_W + TON_W / 2, yy + RH / 2);
             }
           }
@@ -7198,13 +7198,19 @@ function buildTonKhoReportHtml(whIds){
             if(cc){
               var ns = String(cc.n), ds = String(cc.d);
               ctx.textAlign = "left";
-              ctx.font = "bold 29px " + FONT; var wn = ctx.measureText(ns).width;
-              ctx.font = "bold 16px " + FONT; var wd = ctx.measureText(ds).width;
-              var sx = cx + (DW - (wn + wd + 1)) / 2;
-              ctx.font = "bold 29px " + FONT; ctx.fillStyle = "#000";
-              ctx.fillText(ns, sx, yy + RH / 2);
-              ctx.font = "bold 16px " + FONT; ctx.fillStyle = SUB;
-              ctx.fillText(ds, sx + wn + 1, yy + RH / 2 + 9);
+              /* SL to hơn, date nhỏ nằm thấp xuống cạnh SL; tự thu nhỏ nếu cột date hẹp */
+              var fn = 36, fd = 23, wn, wd;
+              for(;;){
+                ctx.font = "bold " + fn + "px " + FONT; wn = ctx.measureText(ns).width;
+                ctx.font = "bold " + fd + "px " + FONT; wd = ctx.measureText(ds).width;
+                if(wn + wd + 2 <= DW - 6 || fn <= 24){ break; }
+                fn -= 2; fd -= 1;
+              }
+              var sx = cx + (DW - (wn + wd + 2)) / 2;
+              ctx.font = "bold " + fn + "px " + FONT; ctx.fillStyle = "#000";
+              ctx.fillText(ns, sx, yy + RH / 2 - 3);
+              ctx.font = "bold " + fd + "px " + FONT; ctx.fillStyle = SUB;
+              ctx.fillText(ds, sx + wn + 2, yy + RH / 2 + 11);
             }
           }
           yy += RH;
