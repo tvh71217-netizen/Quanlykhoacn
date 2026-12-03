@@ -6981,7 +6981,7 @@ function tonKhoLayout(blocks){
 function tonKhoPageNc(blocks){
   return Math.max(3, ...blocks.map(b => b.ncell || 1));
 }
-const TK_CODE_PCT = 35, TK_TON_PCT = 12.5;
+const TK_CODE_PCT = 38, TK_TON_PCT = 12.5;
 function tonKhoBlockHtml(block, nc, padTo){
   nc = nc || 3;
   let datePct = (100 - TK_CODE_PCT - TK_TON_PCT) / nc;
@@ -7099,7 +7099,7 @@ function buildTonKhoReportHtml(whIds){
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#1b7a37;font-size:16px;}
     .cnt{font-weight:700;color:#000;font-size:14px;}
-    .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
+    .dsub{font-weight:700;color:#555;font-size:10px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
     #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
       color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
@@ -7159,12 +7159,12 @@ function buildTonKhoReportHtml(whIds){
       function m(txt, bold){ cx.font = (bold ? "bold " : "") + "100px " + FAM; return cx.measureText(txt).width; }
       var cq = !!(window.CSS && CSS.supports && CSS.supports("width", "1cqw"));
       /* Cỡ chữ = (bề rộng cột mã - đệm/viền) x tỉ lệ / bề rộng chữ ở cỡ 100px.
-         Cột mã = 35% bề rộng khối hãng; dùng cqw nên tự đúng theo bề rộng THỰC LÚC IN
+         Cột mã = 38% bề rộng khối hãng; dùng cqw nên tự đúng theo bề rộng THỰC LÚC IN
          (khác bề rộng màn hình), không phụ thuộc phép đo trên màn hình. */
       function expr(el, k, extra, maxPx){
-        if(cq) return "min(" + maxPx + "px, calc((35cqw - " + extra + "px) * " + k.toFixed(6) + "))";
+        if(cq) return "min(" + maxPx + "px, calc((38cqw - " + extra + "px) * " + k.toFixed(6) + "))";
         var W = el.closest(".brand-block").clientWidth;
-        return Math.min(maxPx, (0.35 * W - extra) * k).toFixed(2) + "px";
+        return Math.min(maxPx, (0.38 * W - extra) * k).toFixed(2) + "px";
       }
       /* Tên hãng: mỗi ô vừa ô của nó */
       [].slice.call(document.querySelectorAll(".report-page th.hname")).forEach(function(h){
