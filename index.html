@@ -1021,7 +1021,7 @@ body.kb-open{padding-bottom:340px;}
 <div class="modal-overlay" id="printTonKhoModal">
   <div class="modal-box wide">
     <p class="modal-title" style="font-weight:bold;">Xuất PDF Tồn Kho</p>
-    <p class="hint" style="margin:0 0 8px;">Chọn kho cần xuất. Trang mở ra có 2 nút ở góc trên-phải: "🖨 Xuất PDF" (cần mạng để tải thư viện) và "🖨️ In / Lưu PDF (không cần mạng)" — nếu nút đầu báo lỗi mạng/CDN, hãy dùng nút thứ hai rồi chọn "Lưu thành PDF" trong hộp thoại in.</p>
+    <p class="hint" style="margin:0 0 8px;">Chọn kho cần xuất. Trang mở ra có nút − / + chỉnh tỷ lệ in (giảm % để gom vào ít trang hơn) và 2 nút ở góc trên-phải: "🖨 Xuất PDF" (cần mạng để tải thư viện) và "🖨️ In / Lưu PDF (không cần mạng)" — nếu nút đầu báo lỗi mạng/CDN, hãy dùng nút thứ hai rồi chọn "Lưu thành PDF" trong hộp thoại in.</p>
     <div class="modal-scroll">
       <div class="wh-check-list" id="printWhList" style="max-height:none;border:none;padding:0;"></div>
     </div>
@@ -7092,12 +7092,19 @@ function buildTonKhoReportHtml(whIds){
     #btnPng{top:14px;background:#6a1b9a;}
     #btnPrintNative{top:100px;background:#1565c0;}
     #btnPng:disabled{opacity:.6;}
+    /* Nút chỉnh tỷ lệ in: − / % / + (bấm vào số % để về 100%) */
+    #scaleBox{position:fixed;right:12px;top:186px;z-index:999;width:250px;display:flex;align-items:stretch;gap:6px;}
+    #scaleBox button{border:none;border-radius:10px;font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.3);}
+    #scaleBox .sc-step{width:64px;background:#2e7d32;color:#fff;font-size:34px;line-height:1;padding:8px 0;}
+    #scaleBox #scaleVal{flex:1;background:#fff;color:#2e7d32;border:2px solid #2e7d32;font-size:24px;padding:8px 4px;}
     @media print{
-      #btnPrintNative,#btnPng,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
+      #btnPrintNative,#btnPng,#scaleBox,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;}
       body{background:#fff;}
       .report-page{box-shadow:none;margin:0;width:auto;min-height:0;padding:0;page-break-after:always;}
       .report-page:last-child{page-break-after:auto;}
+      /* Tỷ lệ in do nút − / + đặt (biến --pscale); nhỏ hơn 100% thì gom được nhiều hàng hơn vào 1 trang */
+      .report-page{zoom:var(--pscale,1);}
       thead{display:table-header-group;}
       tbody tr{break-inside:avoid;page-break-inside:avoid;}
       @page{size:A4 portrait;margin:8mm;}
@@ -7106,6 +7113,7 @@ function buildTonKhoReportHtml(whIds){
   <body>
   <button id="btnPrintNative" onclick="window.print()">🖨️ Xuất PDF</button>
   <button id="btnPng" onclick="exportTonKhoPng()">🖼 Xuất PNG</button>
+  <div id="scaleBox"><button type="button" class="sc-step" onclick="tonKhoScale(-5)">−</button><button type="button" id="scaleVal" onclick="tonKhoScaleSet(100)" title="Bấm để về 100%">100%</button><button type="button" class="sc-step" onclick="tonKhoScale(5)">+</button></div>
   ${pages}
   <div id="tonKhoDbg" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:38vh;
     overflow:auto;background:#0d1b12;color:#c8f5d6;font:11px/1.5 monospace;padding:8px 10px;
@@ -7117,6 +7125,22 @@ function buildTonKhoReportHtml(whIds){
     var TONKHO_PDF_FILENAME = ${JSON.stringify(fileName)};
     var TONKHO_PNG_DATA = ${JSON.stringify(pngData).replace(/</g, "\\u003c")};
     var TONKHO_PNG_DATE = ${JSON.stringify(dateStr)};
+    /* Tỷ lệ in PDF: 40%–150%, mỗi lần bấm ±5%, nhớ lại lần sau. */
+    var TONKHO_SCALE_KEY = "tonKhoPrintScale";
+    function tonKhoScaleSet(p){
+      p = Math.max(40, Math.min(150, Math.round(p)));
+      document.documentElement.style.setProperty("--pscale", String(p / 100));
+      var el = document.getElementById("scaleVal");
+      if(el) el.textContent = p + "%";
+      try{ localStorage.setItem(TONKHO_SCALE_KEY, String(p)); }catch(e){}
+      window.__tonKhoScale = p;
+    }
+    function tonKhoScale(d){ tonKhoScaleSet((window.__tonKhoScale || 100) + d); }
+    (function(){
+      var p = 100;
+      try{ p = parseInt(localStorage.getItem(TONKHO_SCALE_KEY), 10) || 100; }catch(e){}
+      tonKhoScaleSet(p);
+    })();
     /* Xuất PNG: TỰ VẼ bảng lên canvas từ dữ liệu (không dùng html2canvas/CDN) nên
        chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
        tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
