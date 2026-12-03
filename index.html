@@ -7124,7 +7124,7 @@ function buildTonKhoReportHtml(whIds){
   <body>
   <button id="btnPrintNative" onclick="window.print()">🖨️ Xuất PDF</button>
   <button id="btnPng" onclick="exportTonKhoPng()">🖼 Xuất PNG</button>
-  <div id="scaleBox"><button type="button" class="sc-step" onclick="tonKhoScale(-5)">−</button><button type="button" id="scaleVal" onclick="tonKhoScaleSet(100)" title="Bấm để về 100%">100%</button><button type="button" class="sc-step" onclick="tonKhoScale(5)">+</button></div>
+  <div id="scaleBox"><button type="button" class="sc-step" onclick="tonKhoScale(-5)">−</button><button type="button" id="scaleVal" onclick="tonKhoScaleSet(TONKHO_SCALE_DEFAULT)" title="Bấm để về 94%">94%</button><button type="button" class="sc-step" onclick="tonKhoScale(5)">+</button></div>
   ${pages}
   <div id="tonKhoDbg" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;max-height:38vh;
     overflow:auto;background:#0d1b12;color:#c8f5d6;font:11px/1.5 monospace;padding:8px 10px;
@@ -7137,7 +7137,8 @@ function buildTonKhoReportHtml(whIds){
     var TONKHO_PNG_DATA = ${JSON.stringify(pngData).replace(/</g, "\\u003c")};
     var TONKHO_PNG_DATE = ${JSON.stringify(dateStr)};
     /* Tỷ lệ in PDF: 40%–100% (không phóng quá 100% để chữ không tràn ô), mỗi lần bấm ±5%, nhớ lại lần sau. */
-    var TONKHO_SCALE_KEY = "tonKhoPrintScale";
+    var TONKHO_SCALE_KEY = "tonKhoPrintScale94";
+    var TONKHO_SCALE_DEFAULT = 94;
     function tonKhoScaleSet(p){
       p = Math.max(40, Math.min(100, Math.round(p)));
       document.documentElement.style.setProperty("--pscale", String(p / 100));
@@ -7181,8 +7182,8 @@ function buildTonKhoReportHtml(whIds){
     try{ tonKhoFit(); }catch(e){}
     window.addEventListener("load", function(){ try{ tonKhoFit(); }catch(e){} });
     (function(){
-      var p = 100;
-      try{ p = parseInt(localStorage.getItem(TONKHO_SCALE_KEY), 10) || 100; }catch(e){}
+      var p = TONKHO_SCALE_DEFAULT;
+      try{ p = parseInt(localStorage.getItem(TONKHO_SCALE_KEY), 10) || TONKHO_SCALE_DEFAULT; }catch(e){}
       tonKhoScaleSet(p);
     })();
     /* Xuất PNG: TỰ VẼ bảng lên canvas từ dữ liệu (không dùng html2canvas/CDN) nên
