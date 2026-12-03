@@ -6042,13 +6042,15 @@ function fmtDateVN(ymd){
   let p = (ymd || "").split("-");
   return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : ymd;
 }
-/* Ngày rút gọn dùng cho TÊN FILE (vd 16-9-26) — không dùng dấu "/" vì đó là
+/* Ngày rút gọn dùng cho TÊN FILE (vd 03∕12∕26) — không dùng dấu "/" thật vì đó là
    ký tự không hợp lệ trong tên file trên hầu hết hệ điều hành. */
 function fmtDateFileVN(ymd){
   let p = (ymd || "").split("-");
   if(p.length !== 3) return String(ymd || "");
-  let y = p[0], m = String(parseInt(p[1], 10)), d = String(parseInt(p[2], 10));
-  return `${d}-${m}-${y.slice(-2)}`;
+  let y = p[0], m = String(parseInt(p[1], 10)).padStart(2, "0"), d = String(parseInt(p[2], 10)).padStart(2, "0");
+  /* dd∕mm∕yy: dùng dấu gạch chéo "∕" (U+2215) trông y như "/" nhưng HỢP LỆ trong tên file;
+     "/" thật thì hệ điều hành đổi thành ":" hoặc báo lỗi. */
+  return `${d}\u2215${m}\u2215${y.slice(-2)}`;
 }
 /* Ngày rút gọn dd/mm/yy — dùng cho màn hình Đối chiếu đổi date cho đỡ chật */
 function fmtDateShort(ymd){
