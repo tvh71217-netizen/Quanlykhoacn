@@ -7082,7 +7082,7 @@ function buildTonKhoReportHtml(whIds){
     tbody tr:nth-child(even){background:#e8eef6;}
     td.code{text-align:left;font-weight:700;font-size:19px;padding-left:4px;}
     td.code.code-missing{color:#c0392b;}
-    .num{font-weight:700;color:#1b7a37;font-size:13.5px;}
+    .num{font-weight:700;color:#1b7a37;font-size:16px;}
     .cnt{font-weight:700;color:#000;font-size:14px;}
     .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
@@ -7138,36 +7138,38 @@ function buildTonKhoReportHtml(whIds){
     function tonKhoScale(d){ tonKhoScaleSet((window.__tonKhoScale || 100) + d); }
     /* Cỡ chữ mã bình: một cỡ chung cho mọi mã, lấy theo mã dài nhất (chừa ~8% lề) để không lấn ô bên cạnh. */
     function tonKhoFit(){
-      function avail(el){
-        var cs = getComputedStyle(el);
-        return (el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 0.92;
+      var cx = document.createElement("canvas").getContext("2d");
+      var FAM = "Arial, Helvetica, sans-serif";
+      function m(txt, bold){ cx.font = (bold ? "bold " : "") + "100px " + FAM; return cx.measureText(txt).width; }
+      var cq = !!(window.CSS && CSS.supports && CSS.supports("width", "1cqw"));
+      /* Cỡ chữ = (bề rộng cột mã - đệm/viền) x tỉ lệ / bề rộng chữ ở cỡ 100px.
+         Cột mã = 35% bề rộng khối hãng; dùng cqw nên tự đúng theo bề rộng THỰC LÚC IN
+         (khác bề rộng màn hình), không phụ thuộc phép đo trên màn hình. */
+      function expr(el, k, extra, maxPx){
+        if(cq) return "min(" + maxPx + "px, calc((35cqw - " + extra + "px) * " + k.toFixed(6) + "))";
+        var W = el.closest(".brand-block").clientWidth;
+        return Math.min(maxPx, (0.35 * W - extra) * k).toFixed(2) + "px";
       }
-      function width(el){ var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
-      /* Tên hãng: mỗi ô tự co vừa ô */
-      var hs = document.querySelectorAll(".report-page th.hname");
-      for(var i = 0; i < hs.length; i++){
-        var h = hs[i], fs = 17, a = avail(h);
-        h.style.fontSize = fs + "px";
-        while(fs > 9 && width(h) > a){ fs -= 0.5; h.style.fontSize = fs + "px"; }
-        h.style.fontSize = "min(" + (fs / h.closest(".brand-block").clientWidth * 100).toFixed(3) + "cqw, 17px)";
-      }
-      /* Mã bình: TẤT CẢ dùng chung một cỡ chữ = cỡ vừa với mã dài nhất (không to nhỏ lộn xộn) */
+      /* Tên hãng: mỗi ô vừa ô của nó */
+      [].slice.call(document.querySelectorAll(".report-page th.hname")).forEach(function(h){
+        var lab = h.childNodes[0] ? h.childNodes[0].textContent : "";
+        var tot = h.querySelector(".brand-total");
+        var w = m(lab, true) + (tot ? m(tot.textContent, false) * 0.65 : 0);
+        if(w > 0) h.style.fontSize = expr(h, 92 / w, 9, 17);
+      });
+      /* Mã bình: MỘT cỡ chung cho tất cả, lấy theo mã dài nhất lấp gần đầy ô (~95%) */
       var cs2 = [].slice.call(document.querySelectorAll(".report-page td.code")).filter(function(e){ return e.textContent; });
-      var best = 19;
-      cs2.forEach(function(e){ e.style.fontSize = best + "px"; });
-      var guard = 0;
-      for(;;){
-        var over = cs2.some(function(e){ return width(e) > avail(e); });
-        if(!over || best <= 8 || guard++ > 80) break;
-        best -= 0.5;
-        cs2.forEach(function(e){ e.style.fontSize = best + "px"; });
-      }
-      /* Đổi sang đơn vị theo bề rộng khối hãng (cqw) để khi in, bề rộng trang khác màn hình thì chữ vẫn
-         vừa ô (không bị nhỏ đi hay tràn); chiều cao dòng giới hạn tối đa 19px. */
-      if(cs2.length){
-        var pct = (best / cs2[0].closest(".brand-block").clientWidth * 100).toFixed(3);
-        cs2.forEach(function(e){ e.style.fontSize = "min(" + pct + "cqw, 19px)"; });
-      }
+      var mx = 0;
+      cs2.forEach(function(e){ mx = Math.max(mx, m(e.textContent, true)); });
+      if(mx > 0) cs2.forEach(function(e){ e.style.fontSize = expr(e, 95 / mx, 8, 19); });
+      /* Số Tồn 16px; riêng số từ 3 chữ số trở lên tự co vừa ô Tồn (12,5% bề rộng khối) */
+      [].slice.call(document.querySelectorAll(".report-page .num")).forEach(function(e){
+        var t = e.textContent;
+        if(t.length < 3) return;
+        var k = 92 / m(t, true);
+        e.style.fontSize = cq ? "min(16px, calc((12.5cqw - 5px) * " + k.toFixed(6) + "))"
+          : Math.min(16, (0.125 * e.closest(".brand-block").clientWidth - 5) * k).toFixed(2) + "px";
+      });
     }
     try{ tonKhoFit(); }catch(e){}
     window.addEventListener("load", function(){ try{ tonKhoFit(); }catch(e){} });
