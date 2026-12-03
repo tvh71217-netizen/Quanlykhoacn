@@ -7072,21 +7072,19 @@ function buildTonKhoReportHtml(whIds){
       padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid #999;}
     .row-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px;margin-bottom:12px;
       break-inside:avoid;page-break-inside:avoid;}
-    .brand-block{min-width:0;}
+    .brand-block{min-width:0;container-type:inline-size;}
     table{border-collapse:collapse;width:100%;table-layout:fixed;}
     th,td{border:1px solid #b9bec6;padding:0 2px;text-align:center;overflow:hidden;white-space:nowrap;
       box-sizing:border-box;height:23px;line-height:1;}
-    th{background:#d5d9df;font-weight:700;font-size:13px;height:24px;}
+    th{background:#d5d9df;font-weight:700;font-size:10.5px;height:24px;}
     th.hname{text-align:left;font-size:17px;padding-left:5px;}
     .brand-total{font-weight:400;color:#555;font-size:.65em;}
     tbody tr:nth-child(even){background:#e8eef6;}
     td.code{text-align:left;font-weight:700;font-size:19px;padding-left:4px;}
-    td.qty{font-size:20px;}
-    td.dt{font-size:17px;}
     td.code.code-missing{color:#c0392b;}
-    .num{font-weight:700;color:#1b7a37;font-size:1em;}
-    .cnt{font-weight:700;color:#000;font-size:1em;}
-    .dsub{font-weight:700;color:#555;font-size:.62em;vertical-align:sub;margin-left:1px;}
+    .num{font-weight:700;color:#1b7a37;font-size:13.5px;}
+    .cnt{font-weight:700;color:#000;font-size:14px;}
+    .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
     #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
       color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
@@ -7138,30 +7136,38 @@ function buildTonKhoReportHtml(whIds){
       window.__tonKhoScale = p;
     }
     function tonKhoScale(d){ tonKhoScaleSet((window.__tonKhoScale || 100) + d); }
-    /* Chữ TO TỐI ĐA trong từng ô: bắt đầu từ cỡ lớn nhất theo chiều cao dòng, nếu
-       nội dung rộng hơn ô thì thu nhỏ vừa đủ (chừa ~8% lề) — không đè, không lấn ô bên cạnh. */
+    /* Cỡ chữ mã bình: một cỡ chung cho mọi mã, lấy theo mã dài nhất (chừa ~8% lề) để không lấn ô bên cạnh. */
     function tonKhoFit(){
-      var specs = [["th.hname", 17, 9], ["th:not(.hname)", 13, 8], ["td.code", 19, 8], ["td.qty", 20, 8], ["td.dt", 17, 8]];
-      specs.forEach(function(sp){
-        var els = document.querySelectorAll(".report-page " + sp[0]);
-        for(var i = 0; i < els.length; i++){
-          var el = els[i];
-          if(!el.textContent) continue;
-          var cs = getComputedStyle(el);
-          var avail = (el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 0.92;
-          var rng = document.createRange(); rng.selectNodeContents(el);
-          var fs = sp[1];
-          el.style.fontSize = fs + "px";
-          var w = rng.getBoundingClientRect().width;
-          if(w > avail){
-            fs = Math.max(sp[2], Math.floor(fs * avail / w * 2) / 2);
-            el.style.fontSize = fs + "px";
-            while(fs > sp[2] && rng.getBoundingClientRect().width > avail){
-              fs -= 0.5; el.style.fontSize = fs + "px";
-            }
-          }
-        }
-      });
+      function avail(el){
+        var cs = getComputedStyle(el);
+        return (el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)) * 0.92;
+      }
+      function width(el){ var r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; }
+      /* Tên hãng: mỗi ô tự co vừa ô */
+      var hs = document.querySelectorAll(".report-page th.hname");
+      for(var i = 0; i < hs.length; i++){
+        var h = hs[i], fs = 17, a = avail(h);
+        h.style.fontSize = fs + "px";
+        while(fs > 9 && width(h) > a){ fs -= 0.5; h.style.fontSize = fs + "px"; }
+        h.style.fontSize = "min(" + (fs / h.closest(".brand-block").clientWidth * 100).toFixed(3) + "cqw, 17px)";
+      }
+      /* Mã bình: TẤT CẢ dùng chung một cỡ chữ = cỡ vừa với mã dài nhất (không to nhỏ lộn xộn) */
+      var cs2 = [].slice.call(document.querySelectorAll(".report-page td.code")).filter(function(e){ return e.textContent; });
+      var best = 19;
+      cs2.forEach(function(e){ e.style.fontSize = best + "px"; });
+      var guard = 0;
+      for(;;){
+        var over = cs2.some(function(e){ return width(e) > avail(e); });
+        if(!over || best <= 8 || guard++ > 80) break;
+        best -= 0.5;
+        cs2.forEach(function(e){ e.style.fontSize = best + "px"; });
+      }
+      /* Đổi sang đơn vị theo bề rộng khối hãng (cqw) để khi in, bề rộng trang khác màn hình thì chữ vẫn
+         vừa ô (không bị nhỏ đi hay tràn); chiều cao dòng giới hạn tối đa 19px. */
+      if(cs2.length){
+        var pct = (best / cs2[0].closest(".brand-block").clientWidth * 100).toFixed(3);
+        cs2.forEach(function(e){ e.style.fontSize = "min(" + pct + "cqw, 19px)"; });
+      }
     }
     try{ tonKhoFit(); }catch(e){}
     window.addEventListener("load", function(){ try{ tonKhoFit(); }catch(e){} });
