@@ -7046,19 +7046,28 @@ function buildTonKhoReportHtml(whIds){
       ${blocks.length ? tonKhoGroupsHtml(blocks) : `<div style="padding:10px;color:#888;">(Kho chưa có mã nào)</div>`}
     </div>`;
   }).join("");
-  let pngData = whIds.map(whId => {
+  let pngData = [];
+  whIds.forEach(whId => {
     let bl = buildTonKhoBrandBlocks(whId);
     /* Hãng "KHÁC" luôn có mặt, kể cả khi kho này chưa có mã nào (tồn 0) */
     let norm = x => String(x || "").trim().toUpperCase();
     let otherKey = getAllBrands().find(k => norm(k) === "KHÁC" || norm(getBrandLabel(k)) === "KHÁC");
     let otherLabel = otherKey ? getBrandLabel(otherKey) : "KHÁC";
     if(!bl.some(x => norm(x.label) === "KHÁC")) bl.push({ label: otherLabel, total: 0, cols: [], rows: [], ncell: 1 });
-    return {
-      wh: whName(whId),
-      fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, ".png"),
-      nc: tonKhoPageNc(bl),
-      rows: tonKhoLayout(bl).map(g => g.map(b => b ? { label: b.label, total: b.total, rows: b.rows.map(r => ({ code: r.disp != null ? r.disp : r.code, qty: r.qty, cells: r.cells })) } : null))
-    };
+    /* MỖI HÃNG MỘT ẢNH PNG (to, nét): tên file "kho <kho> <ngày> <hãng>.png" */
+    let nc = tonKhoPageNc(bl);
+    let flat = [].concat.apply([], tonKhoLayout(bl)).filter(Boolean);
+    flat.forEach(b => {
+      let lab = String(b.label || "").replace(/[\\/:*?"<>|]/g, "-");
+      pngData.push({
+        wh: whName(whId),
+        brand: b.label,
+        fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, "") + " " + lab + ".png",
+        nc: nc,
+        single: true,
+        rows: [[{ label: b.label, total: b.total, rows: b.rows.map(r => ({ code: r.disp != null ? r.disp : r.code, qty: r.qty, cells: r.cells })) }]]
+      });
+    });
   });
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(pageTitle)}</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" onerror="window.__tonKhoLibErr=(window.__tonKhoLibErr||'')+'html2canvas '"><\/script>
@@ -7066,7 +7075,7 @@ function buildTonKhoReportHtml(whIds){
   <style>
     *{box-sizing:border-box;}
     body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#000;}
-    /* 1 trang A4 ĐỨNG cho mỗi kho: 3 cột hãng, bảng đo theo % nên co giãn đúng khi in. */
+    /* 1 trang A3 ĐỨNG (khổ in mặc định, xem @page ở dưới) cho mỗi kho: 3 cột hãng, bảng đo theo % nên co giãn đúng khi in. */
     .report-page{width:210mm;min-height:297mm;padding:7mm 6mm;}
     .report-head{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:700;
       padding-bottom:6px;margin-bottom:10px;border-bottom:1px solid #999;}
@@ -7107,7 +7116,7 @@ function buildTonKhoReportHtml(whIds){
       .report-page{zoom:var(--pscale,1);}
       thead{display:table-header-group;}
       tbody tr{break-inside:avoid;page-break-inside:avoid;}
-      @page{size:A4 portrait;margin:8mm;}
+      @page{size:A3 portrait;margin:8mm;}
     }
   </style></head>
   <body>
@@ -7178,8 +7187,14 @@ function buildTonKhoReportHtml(whIds){
        chạy được cả khi không có mạng. Mỗi HÃNG = 1 ảnh PNG (có tiêu đề kho + ngày),
        tất cả ảnh được chia sẻ/tải cùng một lần bấm. */
     function tonKhoPngCanvas(k){
-      var W = 1654, M = 44, GAP = 26, CW = Math.floor((W - 2 * M - 2 * GAP) / 3);
-      var NC = k.nc || 3, CODE_W = 176, TON_W = 62, DW = Math.floor((CW - CODE_W - TON_W) / NC);
+      var M = 44, GAP = 26, NC = k.nc || 3, CODE_W = 176, TON_W = 62, W, CW, DW, X0;
+      if(k.single){
+        /* Ảnh MỘT hãng: khối bảng chiếm gần hết bề rộng ảnh, cột mã rộng hơn để mã dài không bị cắt */
+        CODE_W = 224; DW = 118; CW = CODE_W + TON_W + NC * DW;
+        W = Math.max(760, CW + 2 * M); X0 = Math.floor((W - CW) / 2);
+      }else{
+        W = 1654; CW = Math.floor((W - 2 * M - 2 * GAP) / 3); DW = Math.floor((CW - CODE_W - TON_W) / NC); X0 = M;
+      }
       var RH = 58, HH = 54, TOP = 128, GG = 22;
       var LINE = "#b9bec6", HEAD = "#d5d9df", ZEBRA = "#e8eef6", GREEN = "#1b7a37", RED = "#c0392b", SUB = "#555555";
       var FONT = "Arial, Helvetica, sans-serif";
@@ -7191,7 +7206,7 @@ function buildTonKhoReportHtml(whIds){
       var H = TOP;
       counts.forEach(function(n){ H += HH + n * RH + GG; });
       H += 20;
-      var scale = 2;
+      var scale = k.single ? 3 : 2;
       while(W * scale * H * scale > 16000000 && scale > 1) scale -= 0.25;
       var cv = document.createElement("canvas");
       cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
@@ -7276,7 +7291,7 @@ function buildTonKhoReportHtml(whIds){
       var y0 = TOP;
       k.rows.forEach(function(g, gi){
         g.forEach(function(b, ci){
-          if(b) drawBlock(M + ci * (CW + GAP), y0, b, counts[gi]);
+          if(b) drawBlock(X0 + ci * (CW + GAP), y0, b, counts[gi]);
         });
         y0 += HH + counts[gi] * RH + GG;
       });
