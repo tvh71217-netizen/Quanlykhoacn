@@ -7080,7 +7080,7 @@ function buildTonKhoReportHtml(whIds){
     th.hname{text-align:left;font-size:17px;padding-left:5px;}
     .brand-total{font-weight:400;color:#555;font-size:.65em;}
     tbody tr:nth-child(even){background:#e8eef6;}
-    td.code{text-align:left;font-weight:700;font-size:19px;padding-left:4px;}
+    td.code{text-align:left;font-weight:400;font-size:19px;padding-left:4px;}
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#1b7a37;font-size:16px;}
     .cnt{font-weight:700;color:#000;font-size:14px;}
@@ -7157,7 +7157,7 @@ function buildTonKhoReportHtml(whIds){
         var w = m(lab, true) + (tot ? m(tot.textContent, false) * 0.65 : 0);
         if(w > 0) h.style.fontSize = expr(h, 92 / w, 9, 17);
       });
-      /* Mã bình: MỘT cỡ chung cho tất cả, lấy theo mã dài nhất lấp gần đầy ô (~95%) */
+      /* Mã bình: MỘT cỡ chung cho tất cả, lấy theo mã dài nhất (đo bằng chữ đậm nên cỡ giữ nguyên dù nét chữ đã chuyển sang thường) */
       var cs2 = [].slice.call(document.querySelectorAll(".report-page td.code")).filter(function(e){ return e.textContent; });
       var mx = 0;
       cs2.forEach(function(e){ mx = Math.max(mx, m(e.textContent, true)); });
