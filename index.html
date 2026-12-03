@@ -7049,6 +7049,7 @@ function buildTonKhoReportHtml(whIds){
     </div>`;
   }).join("");
   let pngData = [];
+  let pdfData = [];
   whIds.forEach(whId => {
     let bl = buildTonKhoBrandBlocks(whId);
     /* Hãng "KHÁC" luôn có mặt, kể cả khi kho này chưa có mã nào (tồn 0) */
@@ -7059,6 +7060,10 @@ function buildTonKhoReportHtml(whIds){
     /* MỖI HÃNG MỘT ẢNH PNG (to, nét): tên file "kho <kho> <ngày> <hãng>.png" */
     let nc = tonKhoPageNc(bl);
     let flat = [].concat.apply([], tonKhoLayout(bl)).filter(Boolean);
+    pdfData.push({
+      wh: whName(whId), nc: nc, single: false,
+      rows: tonKhoLayout(bl).map(g => g.map(b => b ? { label: b.label, total: b.total, rows: b.rows.map(r => ({ code: r.disp != null ? r.disp : r.code, qty: r.qty, cells: r.cells })) } : null))
+    });
     flat.forEach(b => {
       let lab = String(b.label || "").replace(/[\\/:*?"<>|]/g, "-");
       pngData.push({
@@ -7097,11 +7102,13 @@ function buildTonKhoReportHtml(whIds){
     .cnt{font-weight:700;color:#000;font-size:14px;}
     .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
-    #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
+    #btnPng,#btnPrintNative,#btnPdfA3{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
       color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
       font-weight:700;box-shadow:0 3px 8px rgba(0,0,0,.3);}
     #btnPng{top:14px;background:#6a1b9a;}
     #btnPrintNative{top:100px;background:#1565c0;}
+    #btnPdfA3{top:272px;background:#e65100;}
+    #btnPdfA3:disabled{opacity:.6;}
     #btnPng:disabled{opacity:.6;}
     /* Nút chỉnh tỷ lệ in: − / % / + (bấm vào số % để về 100%) */
     #scaleBox{position:fixed;right:12px;top:186px;z-index:999;width:250px;display:flex;align-items:stretch;gap:6px;}
@@ -7109,7 +7116,7 @@ function buildTonKhoReportHtml(whIds){
     #scaleBox .sc-step{width:64px;background:#2e7d32;color:#fff;font-size:34px;line-height:1;padding:8px 0;}
     #scaleBox #scaleVal{flex:1;background:#fff;color:#2e7d32;border:2px solid #2e7d32;font-size:24px;padding:8px 4px;}
     @media print{
-      #btnPrintNative,#btnPng,#scaleBox,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
+      #btnPrintNative,#btnPng,#btnPdfA3,#scaleBox,#tonKhoDbg,#tonKhoDbgCopy{display:none !important;}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact;color-adjust:exact;}
       body{background:#fff;}
       .report-page{box-shadow:none;margin:0;width:auto;min-height:0;padding:0;page-break-after:always;}
@@ -7123,6 +7130,7 @@ function buildTonKhoReportHtml(whIds){
   </style></head>
   <body>
   <button id="btnPrintNative" onclick="window.print()">🖨️ Xuất PDF</button>
+  <button id="btnPdfA3" onclick="exportTonKhoPdfA3()">📄 PDF A3 (dọc)</button>
   <button id="btnPng" onclick="exportTonKhoPng()">🖼 Xuất PNG</button>
   <div id="scaleBox"><button type="button" class="sc-step" onclick="tonKhoScale(-5)">−</button><button type="button" id="scaleVal" onclick="tonKhoScaleSet(TONKHO_SCALE_DEFAULT)" title="Bấm để về 94%">94%</button><button type="button" class="sc-step" onclick="tonKhoScale(5)">+</button></div>
   ${pages}
@@ -7135,6 +7143,7 @@ function buildTonKhoReportHtml(whIds){
   <script>
     var TONKHO_PDF_FILENAME = ${JSON.stringify(fileName)};
     var TONKHO_PNG_DATA = ${JSON.stringify(pngData).replace(/</g, "\\u003c")};
+    var TONKHO_PDF_DATA = ${JSON.stringify(pdfData).replace(/</g, "\\u003c")};
     var TONKHO_PNG_DATE = ${JSON.stringify(dateStr)};
     /* Tỷ lệ in PDF: 40%–100% (không phóng quá 100% để chữ không tràn ô), mỗi lần bấm ±5%, nhớ lại lần sau. */
     var TONKHO_SCALE_KEY = "tonKhoPrintScale94";
@@ -7274,7 +7283,7 @@ function buildTonKhoReportHtml(whIds){
               var ns = String(cc.n), ds = String(cc.d);
               ctx.textAlign = "left";
               /* SL to hơn, date nhỏ nằm thấp xuống cạnh SL; tự thu nhỏ nếu cột date hẹp */
-              var fn = 36, fd = 23, wn, wd;
+              var fn = 40, fd = 27, wn, wd;
               for(;;){
                 ctx.font = "bold " + fn + "px " + FONT; wn = ctx.measureText(ns).width;
                 ctx.font = "bold " + fd + "px " + FONT; wd = ctx.measureText(ds).width;
@@ -7292,13 +7301,95 @@ function buildTonKhoReportHtml(whIds){
         }
       }
       var y0 = TOP;
+      var brk = [];
       k.rows.forEach(function(g, gi){
         g.forEach(function(b, ci){
           if(b) drawBlock(X0 + ci * (CW + GAP), y0, b, counts[gi]);
         });
         y0 += HH + counts[gi] * RH + GG;
+        brk.push(y0);
       });
+      cv._brk = brk; cv._sc = scale; cv._W = W; cv._H = H; cv._top = TOP;
       return cv;
+    }
+    /* Xuất PDF KHỔ A3 DỌC thật (không qua hộp thoại in của iOS vốn luôn đặt A4): tự vẽ canvas, tự ghép file PDF, chạy offline.
+       Tỷ lệ lấy theo nút − / + (mặc định 94%) = % bề rộng vùng in (A3 trừ lề 8mm). */
+    function tonKhoMakePdf(pages){
+      var PW = 841.89, PH = 1190.55, enc = new TextEncoder(), chunks = [], off = 0, offs = [];
+      function put(x){ var b = (typeof x === "string") ? enc.encode(x) : x; chunks.push(b); off += b.length; }
+      function obj(n, body){ offs[n] = off; put(n + " 0 obj\\n"); put(body); put("\\nendobj\\n"); }
+      put("%PDF-1.4\\n");
+      var n = pages.length, kids = [];
+      for(var i = 0; i < n; i++) kids.push((3 + i * 3) + " 0 R");
+      obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+      obj(2, "<< /Type /Pages /Kids [" + kids.join(" ") + "] /Count " + n + " >>");
+      for(var i = 0; i < n; i++){
+        var pg = pages[i], base = 3 + i * 3;
+        var cs = "q " + pg.w.toFixed(2) + " 0 0 " + pg.h.toFixed(2) + " " + pg.x.toFixed(2) + " " + (PH - pg.y - pg.h).toFixed(2) + " cm /Im0 Do Q";
+        obj(base, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + PW + " " + PH + "] /Contents " + (base + 1) + " 0 R /Resources << /XObject << /Im0 " + (base + 2) + " 0 R >> >> >>");
+        obj(base + 1, "<< /Length " + cs.length + " >>\\nstream\\n" + cs + "\\nendstream");
+        offs[base + 2] = off;
+        put((base + 2) + " 0 obj\\n<< /Type /XObject /Subtype /Image /Width " + pg.pw + " /Height " + pg.ph + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + pg.jpg.length + " >>\\nstream\\n");
+        put(pg.jpg); put("\\nendstream\\nendobj\\n");
+      }
+      var total = 3 + n * 3, xref = off;
+      var x = "xref\\n0 " + total + "\\n0000000000 65535 f \\n";
+      for(var j = 1; j < total; j++) x += ("0000000000" + offs[j]).slice(-10) + " 00000 n \\n";
+      put(x + "trailer\\n<< /Size " + total + " /Root 1 0 R >>\\nstartxref\\n" + xref + "\\n%%EOF");
+      return new Blob(chunks, { type: "application/pdf" });
+    }
+    async function exportTonKhoPdfA3(){
+      var btn = document.getElementById("btnPdfA3");
+      var oldTxt = btn.textContent;
+      btn.disabled = true; btn.textContent = "⏳ Đang tạo PDF…";
+      try{
+        var PW = 841.89, PH = 1190.55, MG = 8 / 25.4 * 72;
+        var fit = (window.__tonKhoScale || 94) / 100;
+        var dw = (PW - 2 * MG) * fit, maxH = PH - 2 * MG;
+        var pages = [];
+        for(var q = 0; q < TONKHO_PDF_DATA.length; q++){
+          var cv = tonKhoPngCanvas(TONKHO_PDF_DATA[q]);
+          var ratio = dw / cv._W;           /* pt trên 1 px (đơn vị layout) */
+          var brk = cv._brk, start = 0, g = 0;
+          while(start < cv._H - 1){
+            var end = start, idx = g;
+            while(idx < brk.length && (brk[idx] - start) * ratio <= maxH){ end = brk[idx]; idx++; }
+            if(end === start){ end = (idx < brk.length) ? brk[idx] : cv._H; idx++; }
+            if(idx >= brk.length) end = cv._H;
+            g = idx;
+            var sy = Math.round(start * cv._sc), sh = Math.round((end - start) * cv._sc);
+            var sl = document.createElement("canvas");
+            sl.width = cv.width; sl.height = sh;
+            var c2 = sl.getContext("2d");
+            c2.fillStyle = "#fff"; c2.fillRect(0, 0, sl.width, sl.height);
+            c2.drawImage(cv, 0, sy, cv.width, sh, 0, 0, cv.width, sh);
+            var du = sl.toDataURL("image/jpeg", 0.92).split(",")[1];
+            var bin = atob(du), jpg = new Uint8Array(bin.length);
+            for(var t = 0; t < bin.length; t++) jpg[t] = bin.charCodeAt(t);
+            pages.push({ jpg: jpg, pw: sl.width, ph: sl.height, w: dw, h: (end - start) * ratio, x: (PW - dw) / 2, y: MG });
+            start = end;
+          }
+        }
+        if(!pages.length) throw new Error("Chưa có dữ liệu để xuất");
+        var blob = tonKhoMakePdf(pages);
+        var file = new File([blob], TONKHO_PDF_FILENAME, { type: "application/pdf" });
+        tonKhoLog("Đã tạo PDF A3 dọc: " + pages.length + " trang, " + Math.round(blob.size / 1024) + " KB, tỷ lệ " + Math.round(fit * 100) + "%.");
+        var shared = false;
+        if(navigator.canShare && navigator.canShare({ files: [file] })){
+          try{ await navigator.share({ files: [file], title: TONKHO_PDF_FILENAME }); shared = true; }
+          catch(e){ if(e && e.name === "AbortError") shared = true; else tonKhoLog("⚠️ navigator.share lỗi: " + (e && (e.name + " — " + e.message))); }
+        }
+        if(!shared){
+          var url = URL.createObjectURL(file), a = document.createElement("a");
+          a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 10000);
+        }
+      }catch(err){
+        tonKhoLog("❌ LỖI PDF A3: " + (err && (err.name + " — " + err.message) || err));
+        alert("Không tạo được PDF: " + (err && (err.message || err.name) || err));
+      }finally{
+        btn.disabled = false; btn.textContent = oldTxt;
+      }
     }
     async function exportTonKhoPng(){
       var btn = document.getElementById("btnPng");
