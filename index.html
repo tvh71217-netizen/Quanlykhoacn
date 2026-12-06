@@ -38,10 +38,6 @@
   .lk-secbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:#faf9f4;}
   .lk-secbox button{margin:4px 4px 0 0;}
   .lk-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;}
-  @media (min-width:601px){
-    .lk-tw{overflow:auto;max-height:calc(100vh - 140px);}
-    .lk-tbl th{position:sticky;top:0;z-index:2;}
-  }
   .lk-tbl{width:100%;table-layout:fixed;border-collapse:collapse;}
   .lk-tbl th,.lk-tbl td{padding:10px 8px;border-bottom:1px solid #eee;text-align:left;word-break:break-word;vertical-align:middle;}
   .lk-tbl th{background:#f8f8f8;}
@@ -12023,7 +12019,7 @@ var LK = (function(){
 })();
 var lkRows = [], lkWh = new Set(), lkAll = false, lkEditId = null, _lkListening = false;
 try{ lkRows = JSON.parse(localStorage.getItem("qlk_lookup") || "[]") || []; }catch(e){ lkRows = []; }
-function lkIsAdmin(){ return typeof cloudUser !== "undefined" && !!cloudUser && cloudUser.role === "admin"; }
+function lkIsAdmin(){ return lkCan(); }   // nhân viên có quyền Tra cứu cũng được thêm / sửa / xoá / nhập / xuất
 function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
 function lkApplyPerm(){
   var b = document.getElementById("lkTabBtn"); if(b) b.style.display = lkCan() ? "" : "none";
@@ -12082,7 +12078,7 @@ function lkPriceHtml(text, pct, id){
 }
 function lkTable(rows){
   var a = lkIsAdmin();
-  return '<div class="lk-tw"><table class="lk-tbl' + (a ? ' lk-adm' : '') + '" style="min-width:' + (a ? 470 : 367) + 'px;"><colgroup><col style="width:100px"><col style="width:100px"><col style="width:105px"><col style="width:62px">' +
+  return '<div class="lk-tw"><table class="lk-tbl" style="min-width:' + (a ? 470 : 367) + 'px;"><colgroup><col style="width:100px"><col style="width:100px"><col style="width:105px"><col style="width:62px">' +
     (a ? '<col style="width:103px">' : '') + '</colgroup><thead><tr><th>Mã</th><th>Giá</th><th>Gợi ý</th><th>Ảnh</th>' +
     (a ? '<th>Hành động</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 }
