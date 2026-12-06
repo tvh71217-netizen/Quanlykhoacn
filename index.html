@@ -60,7 +60,7 @@
   resize: none; overflow: hidden;
   }
   .quote-tag {
-  min-width: 26px; padding-top: 8px; color: #e67e22; font-weight: bold; font-size: 16px;
+  min-width: 34px; padding-top: 8px; color: #e67e22; font-weight: bold; font-size: 16px;
   -webkit-user-select: none; user-select: none; pointer-events: none;
   }
   .quote-del { border: none; background: transparent; color: #c0392b; font-size: 20px; padding: 4px 6px; cursor: pointer; }
@@ -11843,7 +11843,7 @@ else window.addEventListener("load", cloudInit);
 <div class="modal-overlay" id="sentenceModal" onclick="closeSentenceModal()">
   <div class="modal-box wide" onclick="event.stopPropagation()">
     <p style="font-weight:bold;margin:0 0 2px;">Danh sách báo giá <span id="quoteCount" class="hint"></span></p>
-    <p class="hint" style="margin:0;">Gõ sửa trực tiếp được. Số màu cam (2), (4)... chỉ để xem, không bị copy.</p>
+    <p class="hint" style="margin:0;">Gõ sửa trực tiếp được. Số màu cam 2%, 4%... ở đầu dòng chỉ để xem, không bị copy.</p>
     <div class="quote-list" id="quoteList"></div>
     <div class="modal-actions">
       <button class="primary" id="copySentenceBtn" onclick="copySentence()">📋 Sao chép tất cả</button>
@@ -12178,12 +12178,12 @@ function lkWarranty(r){ return LK.WARRANTY_MONTHS[LK.normCode(r.code).split(" ")
             });
             let t = document.createElement("span");
             t.className = "quote-tag";
-            t.textContent = tag ? "(" + tag + ")" : "";
+            t.textContent = tag ? tag + "%" : "";
             let d = document.createElement("button");
             d.className = "quote-del";
             d.textContent = "✕";
             d.onclick = function () { r.remove(); updateQuoteCount(); };
-            r.appendChild(ta); r.appendChild(t); r.appendChild(d);
+            r.appendChild(t); r.appendChild(ta); r.appendChild(d);
             return r;
         }
 
@@ -12431,12 +12431,14 @@ function lkSaveRow(){
   if(!lkIsAdmin()) return;
   var code = LK.normCode(document.getElementById("lkCode").value);
   if(!code){ alert("Nhập mã."); return; }
-  if(lkRows.some(function(x){ return x.id !== lkEditId && LK.normCode(x.code) === code; })){ alert("Mã " + code + " đã có trong dữ liệu."); return; }
-  var o = { code: code, price: document.getElementById("lkPrice").value.trim(), sugg: document.getElementById("lkSugg").value.trim(), size: document.getElementById("lkSize").value.trim(), img: document.getElementById("lkImg").value.trim() };
+  var suggIn = document.getElementById("lkSugg").value.trim();
+  if(lkRows.some(function(x){ return x.id !== lkEditId && LK.normCode(x.code) === code && lkChan(x.sugg) === lkChan(suggIn); })){ alert("Mã " + code + (lkChan(suggIn) ? " (kênh " + lkChan(suggIn) + ")" : "") + " đã có trong dữ liệu."); return; }
+  var o = { code: code, price: document.getElementById("lkPrice").value.trim(), sugg: suggIn, size: document.getElementById("lkSize").value.trim(), img: document.getElementById("lkImg").value.trim() };
   var cur = lkRows.filter(function(x){ return x.id === lkEditId; })[0];
   if(cur) Object.assign(cur, o); else lkRows.push(Object.assign({ id: uid() }, o));
   lkImgCache = {}; lkSave(); lkResetForm(); renderLookup();
 }
+function lkChan(sugg){ var c = String(sugg || "").trim().charAt(0).toUpperCase(); return (c === "K" || c === "G" || c === "L") ? c : ""; }
 function lkExport(){
   var text = JSON.stringify(lkRows.map(function(r){ return { code:r.code, price:r.price, sugg:r.sugg, img:r.img || "", size:r.size || "" }; }), null, 2);
   var f = new File([text], "du-lieu-tra-cuu-" + new Date().toISOString().slice(0, 10) + ".json", { type: "application/json" });
@@ -12453,8 +12455,9 @@ function lkImport(ev){
       var add = 0, upd = 0;
       d.forEach(function(x){
         var code = LK.normCode(x && x.code); if(!code) return;
-        var cur = lkRows.filter(function(r){ return LK.normCode(r.code) === code; })[0];
-        var o = { code: code, price: String(x.price || ""), sugg: String(x.sugg || ""), img: x.img || "", size: x.size || "" };
+        var ch = lkChan(x.sugg);
+        var cur = lkRows.filter(function(r){ return LK.normCode(r.code) === code && lkChan(r.sugg) === ch; })[0];
+        var o = { code: code, price: String(x.price || ""), sugg: String(x.sugg || ""), img: x.img || (cur && cur.img) || "", size: x.size || (cur && cur.size) || "" };
         if(cur){ Object.assign(cur, o); upd++; } else { lkRows.push(Object.assign({ id: uid() }, o)); add++; }
       });
       lkImgCache = {}; lkSave(); renderLookup(); alert("✅ Nhập xong: thêm " + add + ", cập nhật " + upd + " mã.");
