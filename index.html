@@ -34,18 +34,23 @@
   .lk-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:#fff;font-size:13px;margin:0 6px 6px 0;cursor:pointer;}
   .lk-wh{margin:12px 0 6px;padding:6px 10px;background:#eceadf;border-radius:6px;font-weight:700;font-size:14px;}
   .lk-sec{margin:16px 0 4px;font-weight:700;color:#7b3fa0;}
-  .lk-row{padding:8px 4px;border-bottom:1px solid var(--line);}
-  .lk-code{font-weight:700;font-size:15px;}
-  .lk-qty{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px;}
-  .lk-zero .lk-code,.lk-zero .lk-qty{color:#c0392b;}
-  .lk-zero .lk-qty{font-weight:700;}
   .lk-pl{display:inline-block;margin:3px 10px 0 0;color:#2b6cb0;text-decoration:underline;cursor:pointer;font-size:15px;}
-  .lk-row .hint{margin:2px 0 0;}
   .lk-secbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:#faf9f4;}
   .lk-secbox button{margin:4px 4px 0 0;}
-  .lk-th{width:56px;height:56px;object-fit:cover;border-radius:6px;float:right;margin-left:8px;cursor:pointer;background:#eee;}
-  .lk-row::after{content:"";display:block;clear:both;}
-  #tab-lookup.lk-hide-sugg .lk-sugg{display:none;}
+  .lk-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;}
+  .lk-tbl{width:100%;table-layout:fixed;border-collapse:collapse;}
+  .lk-tbl th,.lk-tbl td{padding:10px 8px;border-bottom:1px solid #eee;text-align:left;word-break:break-word;vertical-align:middle;}
+  .lk-tbl th{background:#f8f8f8;}
+  .lk-tbl td.lk-code{font-weight:700;text-transform:uppercase;}
+  .lk-qty{display:block;font-weight:400;font-size:12px;color:var(--muted);text-transform:none;margin-top:2px;}
+  .lk-zero .lk-code,.lk-zero .lk-qty{color:#c0392b;}
+  .lk-zero .lk-qty{font-weight:700;}
+  .lk-th{display:block;width:48px;height:48px;object-fit:cover;border-radius:4px;cursor:pointer;background:#eee;}
+  .no-img{color:#bbb;}
+  .lk-be,.lk-bd{color:#fff;border:none;border-radius:4px;font-size:12px;padding:5px 8px;margin:0 5px 2px 0;cursor:pointer;}
+  .lk-be{background:#3498db;} .lk-bd{background:#e67e22;}
+  #tab-lookup.lk-hide-sugg .lk-tbl col:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl th:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl td:nth-child(3){display:none;}
+  @media (max-width:600px){ .lk-tbl th,.lk-tbl td{padding:6px 4px;font-size:13px;} .lk-th{width:40px;height:40px;} }
   .tab{display:none;}
   .tab.active{display:block;}
   @media (max-width:520px){ .tab-btn{padding:9px 4px;font-size:13px;} }
@@ -12050,14 +12055,19 @@ function lkPriceHtml(text, pct, id){
   });
   return out + escapeHtml(text.slice(last));
 }
+function lkTable(rows){
+  var a = lkIsAdmin();
+  return '<div class="lk-tw"><table class="lk-tbl" style="min-width:' + (a ? 470 : 367) + 'px;"><colgroup><col style="width:100px"><col style="width:100px"><col style="width:105px"><col style="width:62px">' +
+    (a ? '<col style="width:103px">' : '') + '</colgroup><thead><tr><th>Mã</th><th>Giá</th><th>Gợi ý</th><th>Ảnh</th>' +
+    (a ? '<th>Hành động</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
 function lkRowHtml(r, it, pct){
   var zero = it && it.qty === 0;
   var qty = it ? (it.qty === null || it.qty === undefined ? "chưa nhập SL" : "SL " + it.qty) : "";
-  return '<div class="lk-row' + (zero ? " lk-zero" : "") + '">' + lkImgHtml(r) + '<div class="lk-code">' + escapeHtml(r.code) +
-    (qty ? '<span class="lk-qty">' + qty + '</span>' : '') + '</div><div>' + lkPriceHtml(r.price, pct, r.id) + '</div>' +
-    (r.sugg ? '<div class="hint lk-sugg">' + escapeHtml(r.sugg) + '</div>' : '') +
-    (lkIsAdmin() ? '<div><button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkEdit(\'' + r.id + '\')">Sửa</button>' +
-      '<button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkDel(\'' + r.id + '\')">Xoá</button></div>' : '') + '</div>';
+  return '<tr' + (zero ? ' class="lk-zero"' : '') + '><td class="lk-code">' + escapeHtml(r.code) +
+    (qty ? '<span class="lk-qty">' + qty + '</span>' : '') + '</td><td>' + lkPriceHtml(r.price, pct, r.id) + '</td><td>' +
+    escapeHtml(r.sugg || "") + '</td><td>' + (lkImgHtml(r) || '<span class="no-img">–</span>') + '</td>' +
+    (lkIsAdmin() ? '<td><button class="lk-be" onclick="lkEdit(\'' + r.id + '\')">Sửa</button><button class="lk-bd" onclick="lkDel(\'' + r.id + '\')">Xoá</button></td>' : '') + '</tr>';
 }
 function lkGroups(list, map, wids, pct, cap){
   var out = "";
@@ -12068,7 +12078,7 @@ function lkGroups(list, map, wids, pct, cap){
     var more = cap && rows.length > cap ? rows.length - cap : 0;
     if(cap) rows = rows.slice(0, cap);
     out += '<div class="lk-wh">🏬 ' + escapeHtml(w.name) + '</div>' +
-      rows.map(function(r){ return lkRowHtml(r, map[w.id + "|" + codeKey(r.code)], pct); }).join("") +
+      lkTable(rows.map(function(r){ return lkRowHtml(r, map[w.id + "|" + codeKey(r.code)], pct); }).join("")) +
       (more ? '<div class="hint">… còn ' + more + ' mã nữa, gõ từ khoá để lọc.</div>' : '');
   });
   return out;
@@ -12098,7 +12108,7 @@ function renderLookup(){
   if(!lkRows.length){ box.innerHTML = '<div class="empty">Máy này chưa có dữ liệu tra cứu. Bấm “Nhập dữ liệu (JSON)” ở trên.</div>'; return; }
   var hit = lkRows.filter(match);
   if(lkIsAdmin() && lkAll){
-    box.innerHTML = hit.length ? hit.map(function(r){ return lkRowHtml(r, null, pct); }).join("") : '<div class="empty">Không có dữ liệu khớp.</div>';
+    box.innerHTML = hit.length ? lkTable(hit.map(function(r){ return lkRowHtml(r, null, pct); }).join("")) : '<div class="empty">Không có dữ liệu khớp.</div>';
     return;
   }
   if(!wids.length){ box.innerHTML = '<div class="empty">Chọn ít nhất một kho ở trên.</div>'; return; }
@@ -12205,7 +12215,7 @@ function lkImgErr(el){
   var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0];
   if(!r){ el.style.display = "none"; return; }
   var l = lkImgList(r), i = (+el.dataset.i) + 1;
-  if(i < l.length){ el.dataset.i = i; el.src = l[i]; } else { el.style.display = "none"; lkImgCache[r.id] = ""; }
+  if(i < l.length){ el.dataset.i = i; el.src = l[i]; } else { el.style.display = "none"; el.insertAdjacentHTML("afterend", '<span class="no-img">–</span>'); lkImgCache[r.id] = ""; }
 }
 function lkImgOpen(el){
   var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0]; if(!r) return;
