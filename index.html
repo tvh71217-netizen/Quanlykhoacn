@@ -30,7 +30,7 @@
   .tab-btn[data-tab="tab-tx"].active{background:#c9741c;}
 
   .tab-btn[data-tab="tab-lookup"]{color:#7b3fa0;}
-  .tab-btn[data-tab="tab-lookup"].active{background:#7b3fa0;}
+  .tab-btn[data-tab="tab-lookup"].active{background:#7b3fa0;color:#fff;}
   .lk-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:#fff;font-size:13px;margin:0 6px 6px 0;cursor:pointer;}
   .lk-wh{margin:12px 0 6px;padding:6px 10px;background:#eceadf;border-radius:6px;font-weight:700;font-size:14px;}
   .lk-sec{margin:16px 0 4px;font-weight:700;color:#7b3fa0;}
@@ -41,7 +41,11 @@
   .lk-zero .lk-qty{font-weight:700;}
   .lk-pl{display:inline-block;margin:3px 10px 0 0;color:#2b6cb0;text-decoration:underline;cursor:pointer;font-size:15px;}
   .lk-row .hint{margin:2px 0 0;}
-  .lk-adm button{margin:4px 4px 0 0;}
+  .lk-secbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:#faf9f4;}
+  .lk-secbox button{margin:4px 4px 0 0;}
+  .lk-th{width:56px;height:56px;object-fit:cover;border-radius:6px;float:right;margin-left:8px;cursor:pointer;background:#eee;}
+  .lk-row::after{content:"";display:block;clear:both;}
+  #tab-lookup.lk-hide-sugg .lk-sugg{display:none;}
   .tab{display:none;}
   .tab.active{display:block;}
   @media (max-width:520px){ .tab-btn{padding:9px 4px;font-size:13px;} }
@@ -741,35 +745,55 @@ body.kb-open{padding-bottom:340px;}
   <!-- TAB: TRA CỨU (chỉ quản lý + người được cấp quyền) -->
   <div class="tab" id="tab-lookup">
     <div class="card">
-      <h3>🔎 Tra cứu &amp; báo giá</h3>
+      <div class="kho-title"><h3 style="margin:0;">🔎 Tra cứu &amp; báo giá</h3>
+        <button class="ghost" onclick="lkToggleMenu()">⚙️ Cài đặt</button></div>
+      <div id="lkMenu" style="display:none;margin-top:10px;">
+        <div class="row" style="gap:6px;">
+          <button class="ghost" id="lkMiAdd" onclick="lkOpenSec('lkSecAdd')">➕ Thêm dữ liệu</button>
+          <button class="ghost" onclick="lkOpenSec('lkSecImg')">🖼 Link ảnh</button>
+          <button class="ghost" onclick="lkOpenSec('lkSecIo')">⇅ Xuất / Nhập</button>
+          <button class="ghost" id="lkSuggBtn" onclick="lkToggleSugg()">🙈 Ẩn gợi ý</button>
+        </div>
+        <div class="lk-secbox" id="lkSecAdd" style="display:none;">
+          <div class="row" style="gap:6px;">
+            <input type="text" id="lkCode" placeholder="Mã (VD: BO 55B24L)" style="flex:1;min-width:130px;">
+            <input type="text" id="lkPrice" placeholder="Giá (VD: 1.250 2%1.210)" style="flex:1;min-width:130px;">
+            <input type="text" id="lkSugg" placeholder="Gợi ý (VD: K60, G60)" style="flex:1;min-width:130px;">
+            <input type="text" id="lkImg" placeholder="Link ảnh riêng (nhiều ảnh cách nhau dấu phẩy)" style="flex:1 1 100%;">
+            <input type="text" id="lkSize" placeholder="Cỡ báo giá (không bắt buộc)" style="flex:1;min-width:130px;">
+          </div>
+          <button class="primary" id="lkSaveBtn" onclick="lkSaveRow()">Thêm dữ liệu</button>
+          <button class="ghost" onclick="lkResetForm()">Huỷ sửa</button>
+          <div style="margin-top:8px;"><label class="hint" style="cursor:pointer;"><input type="checkbox" id="lkAllChk" onchange="lkAll=this.checked;renderLookup()"> Hiện cả mã KHÔNG có trong kho (để sửa / xoá)</label></div>
+        </div>
+        <div class="lk-secbox" id="lkSecImg" style="display:none;">
+          <div class="hint" style="margin:0 0 6px;">Ảnh tự ghép: <b>thư mục ảnh + tên mã</b> (VD mã “BO 55B24L” → <code>anh/bo-55b24l.jpg</code>). Mã nào tên file khác thì dán “Link ảnh riêng” khi thêm/sửa mã. Thư mục này chỉ lưu trên máy này.</div>
+          <input type="text" id="lkImgBase" placeholder="Thư mục ảnh, ví dụ: anh/" style="width:100%;">
+          <button class="primary" onclick="lkSaveImgBase()">Lưu thư mục</button>
+        </div>
+        <div class="lk-secbox" id="lkSecIo" style="display:none;">
+          <button class="ghost" id="lkExpBtn" onclick="lkExport()">⬇ Xuất file (JSON)</button>
+          <button class="ghost" onclick="document.getElementById('lkFile').click()">⬆ Nhập file (JSON)</button>
+          <input type="file" id="lkFile" accept="application/json" style="display:none" onchange="lkImport(event)">
+          <div class="hint" style="margin-top:6px;">Dữ liệu chỉ lưu trên máy này, không lên online. Nhập sẽ cập nhật mã trùng và thêm mã mới.</div>
+        </div>
+      </div>
       <div class="row"><input type="text" id="lkSearch" placeholder="VD: K60, Gd90, Lln4, G75 2" oninput="renderLookup()" style="flex:1;">
         <button class="ghost" onclick="document.getElementById('lkSearch').value='';renderLookup()">Xoá</button></div>
-      <div class="hint" style="margin:6px 0 0;">K = khách, G = gara, L = lốp. Số 2 / 4 ở cuối = giá chiết khấu. Bấm vào giá để thêm vào báo giá. Chỉ hiện mã đang có trong kho đã chọn.</div>
-      <div style="margin-top:10px;font-weight:700;font-size:14px;">🏬 Chọn kho <span class="hint" style="font-weight:400;">
-        <a href="#" onclick="lkAllWh(true);return false;">Tất cả</a> · <a href="#" onclick="lkAllWh(false);return false;">Bỏ hết</a></span></div>
-      <div id="lkWhBar" style="margin-top:6px;"></div>
-      <div style="margin-top:10px;"><button class="ghost" onclick="document.getElementById('lkFile').click()">⬆ Nhập dữ liệu (JSON) vào máy này</button>
-        <input type="file" id="lkFile" accept="application/json" style="display:none" onchange="lkImport(event)">
-        <span class="hint">Dữ liệu chỉ lưu trên máy này, không lên online.</span></div>
-      <div id="lkResults"></div>
-    </div>
-    <div class="card lk-adm" id="lkAdmin" style="display:none;">
-      <h3 onclick="lkTogAdmin()" style="cursor:pointer;">⚙️ Quản lý dữ liệu <span id="lkAdmArrow">▾</span></h3>
-      <div id="lkAdmBody" style="display:none;">
-        <div class="row" style="gap:6px;">
-          <input type="text" id="lkCode" placeholder="Mã (VD: BO 55B24L)" style="flex:1;min-width:130px;">
-          <input type="text" id="lkPrice" placeholder="Giá (VD: 1.250 2%1.210)" style="flex:1;min-width:130px;">
-          <input type="text" id="lkSugg" placeholder="Gợi ý (VD: K60, G60)" style="flex:1;min-width:130px;">
-          <input type="text" id="lkSize" placeholder="Cỡ báo giá (không bắt buộc)" style="flex:1;min-width:130px;">
-        </div>
-        <button class="primary" id="lkSaveBtn" onclick="lkSaveRow()">Thêm dữ liệu</button>
-        <button class="ghost" onclick="lkResetForm()">Huỷ sửa</button>
-        <div style="margin-top:8px;"><label class="hint" style="cursor:pointer;"><input type="checkbox" id="lkAllChk" onchange="lkAll=this.checked;renderLookup()"> Hiện cả mã KHÔNG có trong kho (để sửa / xoá)</label></div>
-        <div style="margin-top:6px;">
-          <button class="ghost" onclick="lkExport()">⬇ Xuất JSON</button>
-        </div>
-        <div class="hint" id="lkMsg" style="margin-top:6px;"></div>
+      <div style="margin:6px 0 0;"><span class="guide-link" data-guide="gLookup" onclick="toggleGuide('gLookup', this)">📖 Hướng dẫn cú pháp</span></div>
+      <div class="guide-box" id="gLookup">
+        <div class="g-head">Cú pháp: Kênh + thông tin bình (viết liền)</div>
+        <ul>
+          <li><b>K</b> = khách, <b>G</b> = gara, <b>L</b> = lốp xe</li>
+          <li><b>K60</b> — bình 60ah, giá khách · <b>Gd90</b> — Din90, giá gara · <b>Lln4</b> — LN4, giá lốp</li>
+          <li>Số <b>2</b> / <b>4</b> ở cuối (cách 1 dấu cách) = giá chiết khấu, vd <b>G75 2</b></li>
+          <li>Bấm vào giá để thêm vào báo giá, rồi bấm nút <b>Báo giá</b> ở góc để sao chép</li>
+          <li>Chỉ hiện mã đang có trong kho đã chọn; mã gần giống hiện ở mục gợi ý phía dưới</li>
+        </ul>
       </div>
+      <div class="picker-head" id="lkWhHead" style="margin-top:10px;"><h3><span class="pk-ico">🏬</span> Chọn kho</h3><span class="pk-count" id="lkWhCount">—</span><span class="pk-arrow">▾</span></div>
+      <div class="row picker-bar" id="lkWhBar" style="flex-wrap:wrap;display:none;"></div>
+      <div id="lkResults"></div>
     </div>
   </div>
 
@@ -11773,6 +11797,17 @@ else window.addEventListener("load", cloudInit);
 })();
 </script>
 <!-- ===== Hộp báo giá (tab Tra cứu) ===== -->
+<div class="modal-overlay" id="lkImgModal" onclick="if(event.target===this)lkImgClose()">
+  <div class="modal-box wide" style="text-align:center;">
+    <p id="lkImgCap" style="font-weight:bold;margin:0 0 8px;"></p>
+    <div style="display:flex;align-items:center;gap:8px;justify-content:center;">
+      <button class="ghost" id="lkImgPrev" onclick="lkViewStep(-1)">‹</button>
+      <img id="lkImgBig" src="" alt="" style="max-width:100%;max-height:65vh;">
+      <button class="ghost" id="lkImgNext" onclick="lkViewStep(1)">›</button>
+    </div>
+    <div class="modal-actions"><button class="ghost" onclick="lkImgClose()">Đóng</button></div>
+  </div>
+</div>
 <button id="lkFloat" class="primary" style="display:none;position:fixed;right:12px;bottom:16px;z-index:50;border-radius:20px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.3);" onclick="lkOpenQuote()">📋 Báo giá (<span id="lkFloatN">0</span>)</button>
 <div class="modal-overlay" id="lkQuoteModal" onclick="if(event.target===this)lkCloseQuote()">
   <div class="modal-box wide">
@@ -11954,7 +11989,7 @@ function lkIsAdmin(){ return typeof cloudUser !== "undefined" && !!cloudUser && 
 function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
 function lkApplyPerm(){
   var b = document.getElementById("lkTabBtn"); if(b) b.style.display = lkCan() ? "" : "none";
-  var a = document.getElementById("lkAdmin"); if(a) a.style.display = lkIsAdmin() ? "" : "none";
+  ["lkMiAdd", "lkExpBtn"].forEach(function(id){ var e = document.getElementById(id); if(e) e.style.display = lkIsAdmin() ? "" : "none"; });
   lkFloatSync(_curTab);
 }
 function lkFloatSync(id){
@@ -11994,6 +12029,12 @@ function lkTogWh(id, on){
   if(on) lkWh.add(id); else lkWh.delete(id);
   renderLookup();
 }
+var lkWhOpen = false;
+function lkToggleWhBar(){
+  lkWhOpen = !lkWhOpen;
+  document.getElementById("lkWhBar").style.display = lkWhOpen ? "flex" : "none";
+  document.getElementById("lkWhHead").classList.toggle("open", lkWhOpen);
+}
 function lkAllWh(on){ lkWh = on ? null : new Set(); renderLookup(); }
 function lkPriceHtml(text, pct, id){
   text = String(text || "");
@@ -12012,9 +12053,9 @@ function lkPriceHtml(text, pct, id){
 function lkRowHtml(r, it, pct){
   var zero = it && it.qty === 0;
   var qty = it ? (it.qty === null || it.qty === undefined ? "chưa nhập SL" : "SL " + it.qty) : "";
-  return '<div class="lk-row' + (zero ? " lk-zero" : "") + '"><div class="lk-code">' + escapeHtml(r.code) +
+  return '<div class="lk-row' + (zero ? " lk-zero" : "") + '">' + lkImgHtml(r) + '<div class="lk-code">' + escapeHtml(r.code) +
     (qty ? '<span class="lk-qty">' + qty + '</span>' : '') + '</div><div>' + lkPriceHtml(r.price, pct, r.id) + '</div>' +
-    (r.sugg ? '<div class="hint">' + escapeHtml(r.sugg) + '</div>' : '') +
+    (r.sugg ? '<div class="hint lk-sugg">' + escapeHtml(r.sugg) + '</div>' : '') +
     (lkIsAdmin() ? '<div><button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkEdit(\'' + r.id + '\')">Sửa</button>' +
       '<button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkDel(\'' + r.id + '\')">Xoá</button></div>' : '') + '</div>';
 }
@@ -12034,13 +12075,20 @@ function lkGroups(list, map, wids, pct, cap){
 }
 function renderLookup(){
   var box = document.getElementById("lkResults"); if(!box) return;
-  lkApplyPerm();
+  lkApplyPerm(); lkApplySugg();
   if(!lkCan()){ box.innerHTML = '<div class="empty">Bạn chưa được cấp quyền xem mục này.</div>'; return; }
   var bar = document.getElementById("lkWhBar"), wids = lkWhIds();
-  bar.innerHTML = db.warehouses.length ? db.warehouses.map(function(w){
-    return '<label class="lk-chip"><input type="checkbox" onchange="lkTogWh(\'' + w.id + '\',this.checked)"' +
-      (wids.indexOf(w.id) >= 0 ? " checked" : "") + '> ' + escapeHtml(w.name) + '</label>';
-  }).join("") : '<div class="empty">Chưa có kho nào.</div>';
+  var lbl = 'display:inline-flex;align-items:center;gap:4px;font-size:13px;margin-right:12px;';
+  bar.innerHTML = db.warehouses.length ? '<label style="' + lbl + 'font-weight:600;"><input type="checkbox"' +
+    (wids.length === db.warehouses.length ? " checked" : "") + ' onchange="lkAllWh(this.checked)"> Tất cả</label>' +
+    db.warehouses.map(function(w){
+      return '<label style="' + lbl + '"><input type="checkbox" onchange="lkTogWh(\'' + w.id + '\',this.checked)"' +
+        (wids.indexOf(w.id) >= 0 ? " checked" : "") + '> ' + escapeHtml(w.name) + '</label>';
+    }).join("") : '<div class="empty">Chưa có kho nào.</div>';
+  bar.style.display = lkWhOpen ? "flex" : "none";
+  document.getElementById("lkWhHead").classList.toggle("open", lkWhOpen);
+  if(typeof setPickerCount === "function") setPickerCount("lkWhCount", wids.length, db.warehouses.length, "kho");
+  if(typeof bindPickerTap === "function") bindPickerTap("lkWhHead", lkToggleWhBar);
   var q = lkParse(document.getElementById("lkSearch").value), hasQ = q.tokens.length > 0, pct = hasQ ? q.pct : null;
   var match = function(r){
     if(!hasQ) return true;
@@ -12106,13 +12154,22 @@ function lkCopyOld(text){
   document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta);
 }
 /* ----- Quản lý dữ liệu (chỉ quản lý) ----- */
-function lkTogAdmin(){
-  var b = document.getElementById("lkAdmBody"), open = b.style.display === "none";
-  b.style.display = open ? "" : "none"; document.getElementById("lkAdmArrow").textContent = open ? "▴" : "▾";
+function lkToggleMenu(){ var m = document.getElementById("lkMenu"); m.style.display = m.style.display === "none" ? "" : "none"; }
+function lkOpenSec(id){
+  ["lkSecAdd", "lkSecImg", "lkSecIo"].forEach(function(s){
+    var e = document.getElementById(s); e.style.display = (s === id && e.style.display === "none") ? "" : "none";
+  });
+  if(id === "lkSecImg") document.getElementById("lkImgBase").value = lkImgBase();
 }
+function lkApplySugg(){
+  var h = localStorage.getItem("qlk_hideSugg") === "1";
+  document.getElementById("tab-lookup").classList.toggle("lk-hide-sugg", h);
+  var b = document.getElementById("lkSuggBtn"); if(b) b.textContent = h ? "👁 Hiện gợi ý" : "🙈 Ẩn gợi ý";
+}
+function lkToggleSugg(){ localStorage.setItem("qlk_hideSugg", localStorage.getItem("qlk_hideSugg") === "1" ? "0" : "1"); lkApplySugg(); }
 function lkResetForm(){
   lkEditId = null;
-  ["lkCode", "lkPrice", "lkSugg", "lkSize"].forEach(function(i){ document.getElementById(i).value = ""; });
+  ["lkCode", "lkPrice", "lkSugg", "lkSize", "lkImg"].forEach(function(i){ document.getElementById(i).value = ""; });
   document.getElementById("lkSaveBtn").textContent = "Thêm dữ liệu";
 }
 function lkEdit(id){
@@ -12120,9 +12177,54 @@ function lkEdit(id){
   lkEditId = id;
   document.getElementById("lkCode").value = r.code; document.getElementById("lkPrice").value = r.price || "";
   document.getElementById("lkSugg").value = r.sugg || ""; document.getElementById("lkSize").value = r.size || "";
+  document.getElementById("lkImg").value = r.img || "";
   document.getElementById("lkSaveBtn").textContent = "Lưu sửa";
-  document.getElementById("lkAdmBody").style.display = ""; document.getElementById("lkAdmArrow").textContent = "▴";
-  document.getElementById("lkAdmin").scrollIntoView({ behavior: "smooth", block: "center" });
+  document.getElementById("lkMenu").style.display = "";
+  ["lkSecImg", "lkSecIo"].forEach(function(s){ document.getElementById(s).style.display = "none"; });
+  document.getElementById("lkSecAdd").style.display = "";
+  document.getElementById("lkMenu").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+/* ----- Ảnh ----- */
+var lkImgCache = {}, LK_EXTS = [".jpg", ".jpeg", ".png", ".JPG", ".JPEG", ".PNG", ".webp"], lkViewList = [], lkViewI = 0, lkViewCap = "";
+function lkImgBase(){ var b = localStorage.getItem("qlk_imgBase"); return b === null ? "anh/" : b; }
+function lkStem(code){
+  return String(code || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function lkCustom(r){ return String(r.img || "").split(/[,\n]+/).map(function(s){ return s.trim(); }).filter(Boolean); }
+function lkImgList(r){
+  var c = lkCustom(r); if(c.length) return c;
+  var b = lkImgBase() + lkStem(r.code); return LK_EXTS.map(function(e){ return b + e; });
+}
+function lkImgHtml(r){
+  var hit = lkImgCache[r.id]; if(hit === "") return "";
+  return '<img class="lk-th" alt="" loading="lazy" data-r="' + r.id + '" data-i="0" src="' + escapeHtml(hit || lkImgList(r)[0]) +
+    '" onerror="lkImgErr(this)" onload="lkImgCache[this.dataset.r]=this.getAttribute(\'src\')" onclick="lkImgOpen(this)">';
+}
+function lkImgErr(el){
+  var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0];
+  if(!r){ el.style.display = "none"; return; }
+  var l = lkImgList(r), i = (+el.dataset.i) + 1;
+  if(i < l.length){ el.dataset.i = i; el.src = l[i]; } else { el.style.display = "none"; lkImgCache[r.id] = ""; }
+}
+function lkImgOpen(el){
+  var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0]; if(!r) return;
+  var c = lkCustom(r), s = el.getAttribute("src");
+  lkViewList = c.length ? c : [s]; lkViewI = Math.max(0, lkViewList.indexOf(s)); lkViewCap = r.code;
+  lkViewShow(); document.getElementById("lkImgModal").classList.add("active");
+}
+function lkViewShow(){
+  document.getElementById("lkImgBig").src = lkViewList[lkViewI];
+  document.getElementById("lkImgCap").textContent = lkViewCap + (lkViewList.length > 1 ? " (" + (lkViewI + 1) + "/" + lkViewList.length + ")" : "");
+  var d = lkViewList.length > 1 ? "" : "none";
+  document.getElementById("lkImgPrev").style.display = d; document.getElementById("lkImgNext").style.display = d;
+}
+function lkViewStep(d){ lkViewI = (lkViewI + d + lkViewList.length) % lkViewList.length; lkViewShow(); }
+function lkImgClose(){ document.getElementById("lkImgModal").classList.remove("active"); }
+function lkSaveImgBase(){
+  var b = document.getElementById("lkImgBase").value.trim(); if(b && !/\/$/.test(b)) b += "/";
+  localStorage.setItem("qlk_imgBase", b); lkImgCache = {}; renderLookup();
+  alert("Đã lưu thư mục ảnh: " + (b || "(cùng thư mục với file này)"));
 }
 function lkDel(id){
   var r = lkRows.filter(function(x){ return x.id === id; })[0]; if(!r) return;
@@ -12135,10 +12237,10 @@ function lkSaveRow(){
   var code = LK.normCode(document.getElementById("lkCode").value);
   if(!code){ alert("Nhập mã."); return; }
   if(lkRows.some(function(x){ return x.id !== lkEditId && LK.normCode(x.code) === code; })){ alert("Mã " + code + " đã có trong dữ liệu."); return; }
-  var o = { code: code, price: document.getElementById("lkPrice").value.trim(), sugg: document.getElementById("lkSugg").value.trim(), size: document.getElementById("lkSize").value.trim() };
+  var o = { code: code, price: document.getElementById("lkPrice").value.trim(), sugg: document.getElementById("lkSugg").value.trim(), size: document.getElementById("lkSize").value.trim(), img: document.getElementById("lkImg").value.trim() };
   var cur = lkRows.filter(function(x){ return x.id === lkEditId; })[0];
   if(cur) Object.assign(cur, o); else lkRows.push(Object.assign({ id: uid() }, o));
-  lkSave(); lkResetForm(); renderLookup();
+  lkImgCache = {}; lkSave(); lkResetForm(); renderLookup();
 }
 function lkExport(){
   var text = JSON.stringify(lkRows.map(function(r){ return { code:r.code, price:r.price, sugg:r.sugg, img:r.img || "", size:r.size || "" }; }), null, 2);
@@ -12160,7 +12262,7 @@ function lkImport(ev){
         var o = { code: code, price: String(x.price || ""), sugg: String(x.sugg || ""), img: x.img || "", size: x.size || "" };
         if(cur){ Object.assign(cur, o); upd++; } else { lkRows.push(Object.assign({ id: uid() }, o)); add++; }
       });
-      lkSave(); renderLookup(); alert("✅ Nhập xong: thêm " + add + ", cập nhật " + upd + " mã.");
+      lkImgCache = {}; lkSave(); renderLookup(); alert("✅ Nhập xong: thêm " + add + ", cập nhật " + upd + " mã.");
     }catch(e){ alert("Không đọc được file: " + e.message); }
     ev.target.value = "";
   };
