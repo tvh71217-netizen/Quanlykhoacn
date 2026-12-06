@@ -785,7 +785,6 @@ body.kb-open{padding-bottom:340px;}
           <button class="ghost" onclick="lkOpenSec('lkSecImg')">🖼 Link ảnh</button>
           <button class="ghost" onclick="lkOpenSec('lkSecIo')">⇅ Xuất / Nhập</button>
           <button class="ghost" id="lkSuggBtn" onclick="lkToggleSugg()">🙈 Ẩn gợi ý</button>
-          <button class="ghost" id="lkNearBtn" onclick="lkToggleNear()">🙈 Ẩn mã gần giống</button>
         </div>
         <div class="lk-secbox" id="lkSecAdd" style="display:none;">
           <div class="row" style="gap:6px;">
@@ -821,7 +820,7 @@ body.kb-open{padding-bottom:340px;}
           <li><b>K60</b> — bình 60ah, giá khách · <b>Gd90</b> — Din90, giá gara · <b>Lln4</b> — LN4, giá lốp</li>
           <li>Số <b>2</b> / <b>4</b> ở cuối (cách 1 dấu cách) = giá chiết khấu, vd <b>G75 2</b></li>
           <li>Bấm vào giá để thêm vào báo giá, rồi bấm nút <b>Báo giá</b> ở góc để sao chép</li>
-          <li>Chỉ hiện mã đang có trong kho đã chọn; mã gần giống hiện ở mục gợi ý phía dưới</li>
+          <li>Chỉ hiện mã đang có trong kho đã chọn</li>
         </ul>
       </div>
       <div class="picker-head" id="lkWhHead" style="margin-top:10px;"><h3><span class="pk-ico">🏬</span> Chọn kho</h3><span class="pk-count" id="lkWhCount">—</span><span class="pk-arrow">▾</span></div>
@@ -12047,11 +12046,6 @@ function lkLev(a, b){
   }
   return p[b.length];
 }
-function lkNearDist(r, qKey){
-  var c = [lkKey(LK.normCode(r.code).replace(/^[A-Z]{2}\s+/, ""))];
-  String(r.sugg || "").split(",").forEach(function(s){ s = lkKey(s).replace(/^[kgl](?=\d|d\d|ln)/, ""); if(s) c.push(s); });
-  return Math.min.apply(null, c.map(function(k){ return lkLev(qKey, k); }));
-}
 function lkWhIds(){
   var all = db.warehouses.map(function(w){ return w.id; });
   return lkWh === null ? all : all.filter(function(id){ return lkWh.has(id); });
@@ -12142,16 +12136,7 @@ function renderLookup(){
   var map = {};
   db.items.forEach(function(i){ map[i.whId + "|" + codeKey(i.code)] = i; });
   var html = lkGroups(hit, map, wids, pct, hasQ ? 0 : 120);
-  var near = "";
-  if(hasQ && !lkNearOff()){
-    var qKey = lkKey(q.tokens.join("")).replace(/^[kgl](?=\d|d\d|ln)/, ""), thr = qKey.length <= 4 ? 1 : 2, ids = {};
-    hit.forEach(function(r){ ids[r.id] = 1; });
-    var cand = lkRows.filter(function(r){ return !ids[r.id]; }).map(function(r){ return { r:r, d:lkNearDist(r, qKey) }; })
-      .filter(function(x){ return x.d <= thr; }).sort(function(a, b){ return a.d - b.d; }).slice(0, 12).map(function(x){ return x.r; });
-    near = lkGroups(cand, map, wids, pct, 0);
-  }
-  box.innerHTML = (html || '<div class="empty" style="margin-top:10px;">Không có mã nào khớp trong kho đã chọn.</div>') +
-    (near ? '<div class="lk-sec">💡 Mã gần giống</div>' + near : '');
+  box.innerHTML = (html || '<div class="empty" style="margin-top:10px;">Không có mã nào khớp trong kho đã chọn.</div>');
 }
 /* ----- Báo giá ----- */
 function lkSentence(r, val, isDb){
@@ -12375,10 +12360,7 @@ function lkApplySugg(){
   var h = localStorage.getItem("qlk_hideSugg") === "1";
   document.getElementById("tab-lookup").classList.toggle("lk-hide-sugg", h);
   var b = document.getElementById("lkSuggBtn"); if(b) b.textContent = h ? "👁 Hiện gợi ý" : "🙈 Ẩn gợi ý";
-  var n = document.getElementById("lkNearBtn"); if(n) n.textContent = lkNearOff() ? "👁 Hiện mã gần giống" : "🙈 Ẩn mã gần giống";
 }
-function lkNearOff(){ return localStorage.getItem("qlk_hideNear") === "1"; }
-function lkToggleNear(){ localStorage.setItem("qlk_hideNear", lkNearOff() ? "0" : "1"); renderLookup(); }
 function lkToggleSugg(){ localStorage.setItem("qlk_hideSugg", localStorage.getItem("qlk_hideSugg") === "1" ? "0" : "1"); lkApplySugg(); }
 function lkResetForm(){
   lkEditId = null;
