@@ -12018,7 +12018,7 @@ var LK = (function(){
   return { BRAND_NAMES:BRAND_NAMES, SIZE_TABLE:SIZE_TABLE, normCode:normCode, sizeToLabel:sizeToLabel,
            sizeFromSugg:sizeFromSugg, formatFullPrice:formatFullPrice, WARRANTY_MONTHS:WARRANTY_MONTHS };
 })();
-var lkRows = [], lkWh = null, lkAll = false, lkEditId = null, _lkListening = false;
+var lkRows = [], lkWh = new Set(), lkAll = false, lkEditId = null, _lkListening = false;
 try{ lkRows = JSON.parse(localStorage.getItem("qlk_lookup") || "[]") || []; }catch(e){ lkRows = []; }
 function lkIsAdmin(){ return typeof cloudUser !== "undefined" && !!cloudUser && cloudUser.role === "admin"; }
 function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
@@ -12100,7 +12100,7 @@ function lkGroups(list, map, wids, pct, cap){
   var out = "";
   db.warehouses.forEach(function(w){
     if(wids.indexOf(w.id) < 0) return;
-    var rows = list.filter(function(r){ return map[w.id + "|" + codeKey(r.code)]; });
+    var rows = list.filter(function(r){ var it = map[w.id + "|" + codeKey(r.code)]; return it && it.qty !== null && it.qty !== undefined; });
     if(!rows.length) return;
     var more = cap && rows.length > cap ? rows.length - cap : 0;
     if(cap) rows = rows.slice(0, cap);
