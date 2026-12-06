@@ -51,6 +51,33 @@
   .lk-be{background:#3498db;} .lk-bd{background:#e67e22;}
   #tab-lookup.lk-hide-sugg .lk-tbl col:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl th:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl td:nth-child(3){display:none;}
   @media (max-width:600px){ .lk-tbl th,.lk-tbl td{padding:6px 4px;font-size:13px;} .lk-th{width:40px;height:40px;} }
+  .quote-list { margin: 8px 0 10px; max-height: 50vh; overflow-y: auto; }
+  .quote-list:empty::before { content: "Chưa có dòng nào. Đóng hộp này rồi bấm vào giá để thêm."; color: #999; font-size: 14px; }
+  .quote-row { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 6px; }
+  .quote-row textarea {
+  flex: 1; min-width: 0; padding: 8px; font-family: inherit; font-size: 16px; font-weight: 600;
+  line-height: 1.4; border: 1px solid #ddd; border-radius: 6px; background: #f4f7f6;
+  resize: none; overflow: hidden;
+  }
+  .quote-tag {
+  min-width: 26px; padding-top: 8px; color: #e67e22; font-weight: bold; font-size: 16px;
+  -webkit-user-select: none; user-select: none; pointer-events: none;
+  }
+  .quote-del { border: none; background: transparent; color: #c0392b; font-size: 20px; padding: 4px 6px; cursor: pointer; }
+  .quote-float {
+  display: none; position: fixed; right: 14px; bottom: 18px; z-index: 150;
+  padding: 12px 16px; border: none; border-radius: 24px; background: #16a085; color: #fff;
+  font-size: 15px; font-weight: bold; box-shadow: 0 2px 8px rgba(0,0,0,0.3); cursor: pointer;
+  }
+  .quote-float.show { display: block; }
+  .held-box { margin-top: 12px; text-align: left; }
+  .held-title { font-size: 13px; color: #888; margin-bottom: 6px; }
+  .held-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .held-chip { display: inline-flex; align-items: stretch; border: 1px solid #e67e22; border-radius: 18px; background: #fff7ee; overflow: hidden; }
+  .held-tab { border: none; background: transparent; color: #c0651a; font-weight: bold; font-size: 14px; padding: 7px 4px 7px 12px; cursor: pointer; }
+  .held-x { border: none; background: transparent; color: #c0392b; font-size: 14px; padding: 7px 10px 7px 6px; cursor: pointer; }
+  .quote-float.bump { animation: quoteBump 0.3s ease; }
+  @keyframes quoteBump { 50% { transform: scale(1.25); } }
   .tab{display:none;}
   .tab.active{display:block;}
   @media (max-width:520px){ .tab-btn{padding:9px 4px;font-size:13px;} }
@@ -758,6 +785,7 @@ body.kb-open{padding-bottom:340px;}
           <button class="ghost" onclick="lkOpenSec('lkSecImg')">🖼 Link ảnh</button>
           <button class="ghost" onclick="lkOpenSec('lkSecIo')">⇅ Xuất / Nhập</button>
           <button class="ghost" id="lkSuggBtn" onclick="lkToggleSugg()">🙈 Ẩn gợi ý</button>
+          <button class="ghost" id="lkNearBtn" onclick="lkToggleNear()">🙈 Ẩn mã gần giống</button>
         </div>
         <div class="lk-secbox" id="lkSecAdd" style="display:none;">
           <div class="row" style="gap:6px;">
@@ -11813,19 +11841,21 @@ else window.addEventListener("load", cloudInit);
     <div class="modal-actions"><button class="ghost" onclick="lkImgClose()">Đóng</button></div>
   </div>
 </div>
-<button id="lkFloat" class="primary" style="display:none;position:fixed;right:12px;bottom:16px;z-index:50;border-radius:20px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.3);" onclick="lkOpenQuote()">📋 Báo giá (<span id="lkFloatN">0</span>)</button>
-<div class="modal-overlay" id="lkQuoteModal" onclick="if(event.target===this)lkCloseQuote()">
-  <div class="modal-box wide">
-    <p style="font-weight:bold;margin:0 0 8px;">📋 Danh sách báo giá <span id="lkQCount" class="hint"></span></p>
-    <div class="hint" style="margin:0 0 6px;">Gõ sửa trực tiếp được. Số (2), (4) chỉ để xem, không bị copy.</div>
-    <div class="modal-scroll"><div id="lkQList"></div></div>
+<div class="modal-overlay" id="sentenceModal" onclick="closeSentenceModal()">
+  <div class="modal-box wide" onclick="event.stopPropagation()">
+    <p style="font-weight:bold;margin:0 0 2px;">Danh sách báo giá <span id="quoteCount" class="hint"></span></p>
+    <p class="hint" style="margin:0;">Gõ sửa trực tiếp được. Số màu cam (2), (4)... chỉ để xem, không bị copy.</p>
+    <div class="quote-list" id="quoteList"></div>
     <div class="modal-actions">
-      <button class="primary" onclick="lkCopyQuotes()" id="lkCopyBtn">📋 Sao chép tất cả</button>
-      <button class="ghost" onclick="lkClearQuotes()">🗑 Xoá hết</button>
-      <button class="ghost" onclick="lkCloseQuote()">Đóng</button>
+      <button class="primary" id="copySentenceBtn" onclick="copySentence()">📋 Sao chép tất cả</button>
+      <button class="primary" id="parkBtn" onclick="parkQuotes()" style="background:#c9741c;">⏸ Chờ</button>
+      <button class="ghost" onclick="clearQuotes()">🗑 Xoá hết</button>
+      <button class="ghost" onclick="closeSentenceModal()">Đóng</button>
     </div>
+    <div class="held-box" id="heldBox" style="display:none;"></div>
   </div>
 </div>
+<button class="quote-float" id="quoteFloatBtn" onclick="openQuoteBox()">📋 Báo giá (<span id="quoteFloatCount">0</span>)<span id="quoteFloatHeld"></span></button>
 <script>
 /* ================= TAB TRA CỨU (quản lý dữ liệu / báo giá) ================= */
 var LK = (function(){
@@ -11986,9 +12016,9 @@ var LK = (function(){
             return WARRANTY_MONTHS[prefix] || 6;
         }
   return { BRAND_NAMES:BRAND_NAMES, SIZE_TABLE:SIZE_TABLE, normCode:normCode, sizeToLabel:sizeToLabel,
-           sizeFromSugg:sizeFromSugg, formatFullPrice:formatFullPrice };
+           sizeFromSugg:sizeFromSugg, formatFullPrice:formatFullPrice, WARRANTY_MONTHS:WARRANTY_MONTHS };
 })();
-var lkRows = [], lkWh = null, lkAll = false, lkEditId = null, lkQuotes = [], _lkListening = false;
+var lkRows = [], lkWh = null, lkAll = false, lkEditId = null, _lkListening = false;
 try{ lkRows = JSON.parse(localStorage.getItem("qlk_lookup") || "[]") || []; }catch(e){ lkRows = []; }
 function lkIsAdmin(){ return typeof cloudUser !== "undefined" && !!cloudUser && cloudUser.role === "admin"; }
 function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
@@ -11997,20 +12027,17 @@ function lkApplyPerm(){
   ["lkMiAdd", "lkExpBtn"].forEach(function(id){ var e = document.getElementById(id); if(e) e.style.display = lkIsAdmin() ? "" : "none"; });
   lkFloatSync(_curTab);
 }
-function lkFloatSync(id){
-  var f = document.getElementById("lkFloat"); if(!f) return;
-  document.getElementById("lkFloatN").textContent = lkQuotes.length;
-  f.style.display = (id === "tab-lookup" && lkQuotes.length && lkCan()) ? "" : "none";
-}
+function lkFloatSync(id){ if(window.lkQuoteRefresh) window.lkQuoteRefresh(); }
 function lkCache(){ try{ localStorage.setItem("qlk_lookup", JSON.stringify(lkRows)); }catch(e){} }
 function lkSave(){ lkCache(); }   // chỉ lưu trên máy này, không đưa lên online
 function lkListen(){}   // dữ liệu tra cứu không đồng bộ online
+function lkAh(s){ return String(s).toLowerCase().replace(/(\d)\s*ah\b/g, "$1"); }
 function lkParse(raw){
-  var t = String(raw || "").toLowerCase().split(/\s+/).filter(Boolean), pct = "";
+  var t = lkAh(raw || "").split(/\s+/).filter(Boolean), pct = "";
   if(t.length >= 2){ var m = t[t.length-1].match(/^([24])%?$/); if(m){ pct = m[1]; t.pop(); } }
   return { tokens: t, pct: pct };
 }
-function lkKey(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function lkKey(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(\d)ah/g, "$1"); }
 function lkLev(a, b){
   var p = [], i, j, prev, t;
   for(j = 0; j <= b.length; j++) p[j] = j;
@@ -12102,7 +12129,7 @@ function renderLookup(){
   var q = lkParse(document.getElementById("lkSearch").value), hasQ = q.tokens.length > 0, pct = hasQ ? q.pct : null;
   var match = function(r){
     if(!hasQ) return true;
-    var h = (r.code + " " + r.price + " " + (r.sugg || "")).toLowerCase();
+    var h = lkAh(r.code + " " + r.price + " " + (r.sugg || ""));
     return q.tokens.every(function(t){ return h.indexOf(t) > -1; });
   };
   if(!lkRows.length){ box.innerHTML = '<div class="empty">Máy này chưa có dữ liệu tra cứu. Bấm “Nhập dữ liệu (JSON)” ở trên.</div>'; return; }
@@ -12116,7 +12143,7 @@ function renderLookup(){
   db.items.forEach(function(i){ map[i.whId + "|" + codeKey(i.code)] = i; });
   var html = lkGroups(hit, map, wids, pct, hasQ ? 0 : 120);
   var near = "";
-  if(hasQ){
+  if(hasQ && !lkNearOff()){
     var qKey = lkKey(q.tokens.join("")).replace(/^[kgl](?=\d|d\d|ln)/, ""), thr = qKey.length <= 4 ? 1 : 2, ids = {};
     hit.forEach(function(r){ ids[r.id] = 1; });
     var cand = lkRows.filter(function(r){ return !ids[r.id]; }).map(function(r){ return { r:r, d:lkNearDist(r, qKey) }; })
@@ -12134,35 +12161,208 @@ function lkSentence(r, val, isDb){
   var s = [brand, label || rest, "giá", LK.formatFullPrice(val)].filter(Boolean).join(" ");
   return isDb ? s + " đổi bình cũ" : s;
 }
+function lkWarranty(r){ return LK.WARRANTY_MONTHS[LK.normCode(r.code).split(" ")[0]] || 6; }
+/* ----- Hộp báo giá: chép nguyên chức năng bản cũ (Enter ra bảo hành, Chờ 1/2/3, sao chép, xoá hết) ----- */
+(function(){
+        function quoteRows() { return Array.prototype.slice.call(document.querySelectorAll("#quoteList .quote-row")); }
+        // Giữ nguyên chữ người dùng gõ (kể cả xuống dòng đầu/cuối ô) để copy ra đúng như trong hộp;
+        // chỉ bỏ qua những ô hoàn toàn trống.
+        function rowText(r) { return r.querySelector("textarea").value; }
+        function quoteTexts() { return quoteRows().map(rowText).filter(function (t) { return t.trim() !== ""; }); }
+
+        function autoGrow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+
+        function makeQuoteRow(text, tag, months) {
+            let r = document.createElement("div");
+            r.className = "quote-row";
+            r.dataset.tag = tag || "";
+            r.dataset.months = months || "";
+            let ta = document.createElement("textarea");
+            ta.rows = 1;
+            ta.value = text;
+            ta.addEventListener("input", function (ev) {
+                // Enter lần 1 ở cuối ô (chưa có "bảo hành") -> KHÔNG xuống dòng, chỉ hiện "Bảo hành N tháng" ở dòng ngay bên dưới.
+                // Enter lần 2 liên tiếp (đã có "bảo hành") -> xuống dòng bình thường.
+                if (ev.inputType === "insertLineBreak" && r.dataset.months &&
+                    ta.selectionStart === ta.value.length && ta.value.slice(-1) === "\n" &&
+                    ta.value.toLowerCase().indexOf("bảo hành") === -1) {
+                    ta.value = ta.value.replace(/\s+$/, "") + "\nBảo hành " + r.dataset.months + " tháng";
+                    ta.setSelectionRange(ta.value.length, ta.value.length);
+                }
+                autoGrow(ta); updateQuoteCount();
+            });
+            let t = document.createElement("span");
+            t.className = "quote-tag";
+            t.textContent = tag ? "(" + tag + ")" : "";
+            let d = document.createElement("button");
+            d.className = "quote-del";
+            d.textContent = "✕";
+            d.onclick = function () { r.remove(); updateQuoteCount(); };
+            r.appendChild(ta); r.appendChild(t); r.appendChild(d);
+            return r;
+        }
+
+        function updateQuoteCount() {
+            let n = quoteTexts().length;
+            let open = document.getElementById("sentenceModal").classList.contains("active");
+            document.getElementById("quoteCount").textContent = n ? "(" + n + " dòng)" : "";
+            document.getElementById("quoteFloatCount").textContent = n;
+            document.getElementById("quoteFloatHeld").textContent = held.length ? " · Chờ " + held.length : "";
+            document.getElementById("quoteFloatBtn").classList.toggle("show", (n > 0 || held.length > 0) && !open && lkCan() && typeof _curTab !== "undefined" && _curTab === "tab-lookup");
+        }
+
+        function addQuote(row, val, isDb, pct) {
+            let text = lkSentence(row, val, isDb);
+            let dup = quoteRows().some(function (r) { return rowText(r).trim() === text && r.dataset.tag === (pct || ""); });
+            if (!dup) {
+                let list = document.getElementById("quoteList");
+                let r = makeQuoteRow(text, pct || "", lkWarranty(row));
+                list.appendChild(r);
+                autoGrow(r.querySelector("textarea"));
+            }
+            updateQuoteCount();
+            let fb = document.getElementById("quoteFloatBtn");
+            fb.classList.remove("bump"); void fb.offsetWidth; fb.classList.add("bump");
+        }
+
+        // ===== CHỜ: cất cả danh sách báo giá đang có vào "Chờ 1/2/3..." để làm báo giá cho khách khác =====
+        // held = [{n: số chờ, rows: [{t: chữ, g: số (2)/(4), m: số tháng bảo hành}]}]; nhớ trong localStorage (qlk_held)
+        let held = [];
+        function saveHeld() { try { localStorage.setItem("qlk_held", JSON.stringify(held)); } catch (e) {} }
+        function loadHeld() {
+            try {
+                let v = JSON.parse(localStorage.getItem("qlk_held") || "[]");
+                held = Array.isArray(v) ? v.filter(function (h) { return h && h.n > 0 && Array.isArray(h.rows) && h.rows.length; }) : [];
+            } catch (e) { held = []; }
+            renderHeld();
+        }
+        function snapRows() {
+            return quoteRows().filter(function (r) { return rowText(r).trim() !== ""; })
+                .map(function (r) { return { t: rowText(r), g: r.dataset.tag || "", m: r.dataset.months || "" }; });
+        }
+        function fillRows(a) {
+            let list = document.getElementById("quoteList");
+            list.innerHTML = "";
+            a.forEach(function (x) { list.appendChild(makeQuoteRow(x.t, x.g, x.m)); });
+            quoteRows().forEach(function (r) { autoGrow(r.querySelector("textarea")); });
+        }
+        function parkQuotes() {
+            let btn = document.getElementById("parkBtn");
+            let a = snapRows();
+            if (!a.length) {
+                btn.textContent = "Chưa có dòng";
+                setTimeout(function () { btn.textContent = "⏸ Chờ"; }, 1500);
+                return;
+            }
+            let n = 1;
+            while (held.some(function (h) { return h.n === n; })) n++;
+            held.push({ n: n, rows: a });
+            held.sort(function (x, y) { return x.n - y.n; });
+            saveHeld();
+            fillRows([]);
+            renderHeld();
+            btn.textContent = "✅ Vào Chờ " + n;
+            setTimeout(function () { btn.textContent = "⏸ Chờ"; }, 1500);
+        }
+        // Bấm tab Chờ n -> mở lại danh sách đó. Nếu đang có dòng trong hộp thì hai bên đổi chỗ (dòng đang có cất vào đúng tab này).
+        function openHeld(n) {
+            let i = held.findIndex(function (h) { return h.n === n; });
+            if (i < 0) return;
+            let cur = snapRows(), h = held[i];
+            if (cur.length) held[i] = { n: h.n, rows: cur }; else held.splice(i, 1);
+            saveHeld();
+            fillRows(h.rows);
+            renderHeld();
+        }
+        function delHeld(n) {
+            if (!confirm("Xoá Chờ " + n + "?")) return;
+            held = held.filter(function (h) { return h.n !== n; });
+            saveHeld();
+            renderHeld();
+        }
+        function renderHeld() {
+            let box = document.getElementById("heldBox");
+            box.innerHTML = "";
+            box.style.display = held.length ? "" : "none";
+            if (held.length) {
+                let t = document.createElement("div");
+                t.className = "held-title";
+                t.textContent = "Đang chờ — bấm để mở lại";
+                let row = document.createElement("div");
+                row.className = "held-row";
+                held.forEach(function (h) {
+                    let c = document.createElement("span");
+                    c.className = "held-chip";
+                    let b = document.createElement("button");
+                    b.className = "held-tab";
+                    b.textContent = "Chờ " + h.n + " (" + h.rows.length + ")";
+                    b.onclick = function () { openHeld(h.n); };
+                    let x = document.createElement("button");
+                    x.className = "held-x";
+                    x.textContent = "✕";
+                    x.onclick = function () { delHeld(h.n); };
+                    c.appendChild(b); c.appendChild(x); row.appendChild(c);
+                });
+                box.appendChild(t); box.appendChild(row);
+            }
+            updateQuoteCount();
+        }
+
+        function openQuoteBox() {
+            document.getElementById("copySentenceBtn").textContent = "📋 Sao chép tất cả";
+            document.getElementById("sentenceModal").classList.add("active");
+            quoteRows().forEach(function (r) { autoGrow(r.querySelector("textarea")); });
+            updateQuoteCount();
+        }
+
+        function closeSentenceModal() {
+            document.getElementById("sentenceModal").classList.remove("active");
+            updateQuoteCount();
+        }
+
+        function clearQuotes() {
+            document.getElementById("quoteList").innerHTML = "";
+            held = [];
+            saveHeld();
+            renderHeld();
+            closeSentenceModal();
+        }
+
+        async function copySentence() {
+            let btn = document.getElementById("copySentenceBtn");
+            let text = quoteTexts().map(function (t) { return t.replace(/\s+$/, ""); }).join("\n\n"); // chừa 1 dòng trống giữa các báo giá, dòng cuối không chừa
+            if (!text) { btn.textContent = "Chưa có dòng nào"; return; }
+            let ok = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    ok = true;
+                }
+            } catch (e) { /* thử cách dự phòng bên dưới */ }
+            if (!ok) {
+                let ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+                document.body.removeChild(ta);
+            }
+            btn.textContent = ok ? "✅ Đã sao chép" : "Không copy được, thử lại";
+            if (ok) setTimeout(function () { btn.textContent = "📋 Sao chép tất cả"; }, 1500);
+        }
+  window.openQuoteBox = openQuoteBox; window.closeSentenceModal = closeSentenceModal; window.clearQuotes = clearQuotes;
+  window.parkQuotes = parkQuotes; window.copySentence = copySentence;
+  window.lkAddQuote = addQuote; window.lkQuoteRefresh = updateQuoteCount;
+  loadHeld();
+})();
 document.addEventListener("click", function(e){
   var el = e.target.closest && e.target.closest(".lk-pl"); if(!el) return;
   var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0]; if(!r) return;
-  var t = lkSentence(r, el.dataset.v, el.dataset.d === "1"), tag = el.dataset.p || "";
-  if(!lkQuotes.some(function(x){ return x.t.trim() === t && x.tag === tag; })) lkQuotes.push({ t:t, tag:tag });
-  lkFloatSync("tab-lookup");
+  window.lkAddQuote(r, el.dataset.v, el.dataset.d === "1", el.dataset.p || "");
 });
-function lkOpenQuote(){ lkRenderQuotes(); document.getElementById("lkQuoteModal").classList.add("active"); }
-function lkCloseQuote(){ document.getElementById("lkQuoteModal").classList.remove("active"); }
-function lkRenderQuotes(){
-  document.getElementById("lkQCount").textContent = "(" + lkQuotes.length + ")";
-  document.getElementById("lkQList").innerHTML = lkQuotes.map(function(x, i){
-    return '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;"><textarea rows="2" style="flex:1;padding:6px;border:1px solid var(--line);border-radius:6px;font-size:14px;" oninput="lkQuotes[' + i + '].t=this.value">' +
-      escapeHtml(x.t) + '</textarea>' + (x.tag ? '<span style="color:#c9741c;font-size:12px;">(' + x.tag + ')</span>' : '') +
-      '<button class="ghost" onclick="lkDelQuote(' + i + ')">✕</button></div>';
-  }).join("") || '<div class="empty">Chưa có dòng nào.</div>';
-}
-function lkDelQuote(i){ lkQuotes.splice(i, 1); lkRenderQuotes(); lkFloatSync("tab-lookup"); }
-function lkClearQuotes(){ lkQuotes = []; lkRenderQuotes(); lkFloatSync("tab-lookup"); lkCloseQuote(); }
-function lkCopyQuotes(){
-  var text = lkQuotes.map(function(x){ return x.t.replace(/\s+$/, ""); }).filter(Boolean).join("\n\n");
-  var done = function(){ var b = document.getElementById("lkCopyBtn"); b.textContent = "✅ Đã chép"; setTimeout(function(){ b.textContent = "📋 Sao chép tất cả"; }, 1500); };
-  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ lkCopyOld(text); done(); }); }
-  else { lkCopyOld(text); done(); }
-}
-function lkCopyOld(text){
-  var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
-  document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta);
-}
 /* ----- Quản lý dữ liệu (chỉ quản lý) ----- */
 function lkToggleMenu(){ var m = document.getElementById("lkMenu"); m.style.display = m.style.display === "none" ? "" : "none"; }
 function lkOpenSec(id){
@@ -12175,7 +12375,10 @@ function lkApplySugg(){
   var h = localStorage.getItem("qlk_hideSugg") === "1";
   document.getElementById("tab-lookup").classList.toggle("lk-hide-sugg", h);
   var b = document.getElementById("lkSuggBtn"); if(b) b.textContent = h ? "👁 Hiện gợi ý" : "🙈 Ẩn gợi ý";
+  var n = document.getElementById("lkNearBtn"); if(n) n.textContent = lkNearOff() ? "👁 Hiện mã gần giống" : "🙈 Ẩn mã gần giống";
 }
+function lkNearOff(){ return localStorage.getItem("qlk_hideNear") === "1"; }
+function lkToggleNear(){ localStorage.setItem("qlk_hideNear", lkNearOff() ? "0" : "1"); renderLookup(); }
 function lkToggleSugg(){ localStorage.setItem("qlk_hideSugg", localStorage.getItem("qlk_hideSugg") === "1" ? "0" : "1"); lkApplySugg(); }
 function lkResetForm(){
   lkEditId = null;
