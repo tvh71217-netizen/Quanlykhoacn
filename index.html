@@ -28,6 +28,20 @@
   .tab-btn[data-tab="tab-kho"].active{background:#2f6b4f;}
   .tab-btn[data-tab="tab-search"].active{background:#2b6cb0;}
   .tab-btn[data-tab="tab-tx"].active{background:#c9741c;}
+
+  .tab-btn[data-tab="tab-lookup"]{color:#7b3fa0;}
+  .tab-btn[data-tab="tab-lookup"].active{background:#7b3fa0;}
+  .lk-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--line);border-radius:16px;background:#fff;font-size:13px;margin:0 6px 6px 0;cursor:pointer;}
+  .lk-wh{margin:12px 0 6px;padding:6px 10px;background:#eceadf;border-radius:6px;font-weight:700;font-size:14px;}
+  .lk-sec{margin:16px 0 4px;font-weight:700;color:#7b3fa0;}
+  .lk-row{padding:8px 4px;border-bottom:1px solid var(--line);}
+  .lk-code{font-weight:700;font-size:15px;}
+  .lk-qty{font-weight:400;font-size:12px;color:var(--muted);margin-left:6px;}
+  .lk-zero .lk-code,.lk-zero .lk-qty{color:#c0392b;}
+  .lk-zero .lk-qty{font-weight:700;}
+  .lk-pl{display:inline-block;margin:3px 10px 0 0;color:#2b6cb0;text-decoration:underline;cursor:pointer;font-size:15px;}
+  .lk-row .hint{margin:2px 0 0;}
+  .lk-adm button{margin:4px 4px 0 0;}
   .tab{display:none;}
   .tab.active{display:block;}
   @media (max-width:520px){ .tab-btn{padding:9px 4px;font-size:13px;} }
@@ -612,6 +626,7 @@ body.kb-open{padding-bottom:340px;}
     <button class="tab-btn active" data-tab="tab-kho" onclick="switchTab('tab-kho')">Kho</button>
     <button class="tab-btn" data-tab="tab-search" onclick="switchTab('tab-search')">Tìm kiếm</button>
     <button class="tab-btn" data-tab="tab-tx" onclick="switchTab('tab-tx')">Nhập / Xuất</button>
+    <button class="tab-btn" id="lkTabBtn" data-tab="tab-lookup" style="display:none;" onclick="switchTab('tab-lookup')">Tra cứu</button>
   </div>
 
   <!-- TAB: KHO -->
@@ -720,6 +735,41 @@ body.kb-open{padding-bottom:340px;}
       </div>
 
       <div id="txFindResults" style="margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- TAB: TRA CỨU (chỉ quản lý + người được cấp quyền) -->
+  <div class="tab" id="tab-lookup">
+    <div class="card">
+      <h3>🔎 Tra cứu &amp; báo giá</h3>
+      <div class="row"><input type="text" id="lkSearch" placeholder="VD: K60, Gd90, Lln4, G75 2" oninput="renderLookup()" style="flex:1;">
+        <button class="ghost" onclick="document.getElementById('lkSearch').value='';renderLookup()">Xoá</button></div>
+      <div class="hint" style="margin:6px 0 0;">K = khách, G = gara, L = lốp. Số 2 / 4 ở cuối = giá chiết khấu. Bấm vào giá để thêm vào báo giá. Chỉ hiện mã đang có trong kho đã chọn.</div>
+      <div style="margin-top:10px;font-weight:700;font-size:14px;">🏬 Chọn kho <span class="hint" style="font-weight:400;">
+        <a href="#" onclick="lkAllWh(true);return false;">Tất cả</a> · <a href="#" onclick="lkAllWh(false);return false;">Bỏ hết</a></span></div>
+      <div id="lkWhBar" style="margin-top:6px;"></div>
+      <div style="margin-top:10px;"><button class="ghost" onclick="document.getElementById('lkFile').click()">⬆ Nhập dữ liệu (JSON) vào máy này</button>
+        <input type="file" id="lkFile" accept="application/json" style="display:none" onchange="lkImport(event)">
+        <span class="hint">Dữ liệu chỉ lưu trên máy này, không lên online.</span></div>
+      <div id="lkResults"></div>
+    </div>
+    <div class="card lk-adm" id="lkAdmin" style="display:none;">
+      <h3 onclick="lkTogAdmin()" style="cursor:pointer;">⚙️ Quản lý dữ liệu <span id="lkAdmArrow">▾</span></h3>
+      <div id="lkAdmBody" style="display:none;">
+        <div class="row" style="gap:6px;">
+          <input type="text" id="lkCode" placeholder="Mã (VD: BO 55B24L)" style="flex:1;min-width:130px;">
+          <input type="text" id="lkPrice" placeholder="Giá (VD: 1.250 2%1.210)" style="flex:1;min-width:130px;">
+          <input type="text" id="lkSugg" placeholder="Gợi ý (VD: K60, G60)" style="flex:1;min-width:130px;">
+          <input type="text" id="lkSize" placeholder="Cỡ báo giá (không bắt buộc)" style="flex:1;min-width:130px;">
+        </div>
+        <button class="primary" id="lkSaveBtn" onclick="lkSaveRow()">Thêm dữ liệu</button>
+        <button class="ghost" onclick="lkResetForm()">Huỷ sửa</button>
+        <div style="margin-top:8px;"><label class="hint" style="cursor:pointer;"><input type="checkbox" id="lkAllChk" onchange="lkAll=this.checked;renderLookup()"> Hiện cả mã KHÔNG có trong kho (để sửa / xoá)</label></div>
+        <div style="margin-top:6px;">
+          <button class="ghost" onclick="lkExport()">⬇ Xuất JSON</button>
+        </div>
+        <div class="hint" id="lkMsg" style="margin-top:6px;"></div>
+      </div>
     </div>
   </div>
 
@@ -8922,6 +8972,11 @@ var _userTouching = false;
 document.addEventListener("touchstart", function(){ _userTouching = true; }, { passive: true, capture: true });
 document.addEventListener("touchend", function(){ setTimeout(function(){ _userTouching = false; }, 300); }, { passive: true, capture: true });
 function renderTabContent(id){
+  if(typeof lkFloatSync === "function") lkFloatSync(id);
+  if(id === "tab-lookup"){
+    if(typeof renderLookup === "function") renderLookup();
+    return;
+  }
   if(id === "tab-kho"){
     /* Giữ chiều cao + vị trí cuộn suốt lúc vẽ lại (bảng vẽ dần nên tạm ngắn lại -> trang bị kéo lên đầu) */
     let kc = document.getElementById("khoList"), ky = window.scrollY, kh = kc ? kc.offsetHeight : 0;
@@ -10502,6 +10557,7 @@ function closeMainMenu(){
             <option value="admin">Quản lý</option>
           </select>
         </div>
+        <label class="hint" style="display:block;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="nuLookup"> 🔎 Cho xem tab Tra cứu</label>
         <div class="hint" style="margin:10px 0 4px;">Được vào kho nào:</div>
         <div class="wh-check-list" id="nuWhList" style="max-height:150px;margin:0;"></div>
         <div id="nuMsg" class="hint" style="margin-top:8px;"></div>
@@ -10797,7 +10853,8 @@ function loadProfile(u){
       code: (p && p.code) || email.split("@")[0],
       name: (p && p.name) || (isBootAdmin ? "Quản lý" : email.split("@")[0]),
       role: (p && p.role) || (isBootAdmin ? "admin" : "staff"),
-      warehouses: (p && p.warehouses) || []
+      warehouses: (p && p.warehouses) || [],
+      lookup: !!(p && p.lookup)
     };
   }).catch(function(){
     cloudUser = { uid:u.uid, code:email.split("@")[0], name:email.split("@")[0],
@@ -10836,6 +10893,7 @@ function startCloudListeners(){
       }, onErr);
     });
   });
+  if(typeof lkListen === "function") lkListen();
   listenRetry("brands", function(onErr){
     fbDb.collection("settings").doc("brands").onSnapshot(function(d){
       _subRetry.brands = 0;
@@ -11388,6 +11446,7 @@ function renderAuditRows(){
 function showAdminMenu(){
   var b = document.getElementById("menuUsersBtn");
   if(b) b.style.display = (cloudUser && cloudUser.role === "admin") ? "" : "none";
+  if(typeof lkApplyPerm === "function") lkApplyPerm();
 }
 function openUserAdmin(){
   if(!cloudUser || cloudUser.role !== "admin"){ alert("Chỉ quản lý mới mở được mục này."); return; }
@@ -11430,7 +11489,7 @@ function loadUserList(){
           '<td><b>' + escapeHtml(u.code || "?") + '</b><div class="hint" style="margin:0;">' +
             escapeHtml(u.name || "") + (u.role === "admin" ? " · quản lý" : "") +
             (u.active === false ? " · đã khoá" : "") +
-            '<br>' + escapeHtml(whs) + '</div></td>' +
+            '<br>' + escapeHtml(whs) + '</div>' + (u.role === "admin" ? "" : '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.lookup ? " checked" : "") + ' onchange="setUserLookup(\'' + u.uid + '\', this.checked)"> 🔎 Xem tab Tra cứu</label>') + '</td>' +
           '<td style="font-size:12px;">' + pw + '</td>' +
           '<td style="white-space:nowrap;">' +
             '<button class="ghost" style="padding:5px 7px;font-size:12px;" onclick="toggleUserActive(\'' +
@@ -11470,6 +11529,10 @@ function askDeleteUser(uid){
   });
 }
 
+function setUserLookup(uid, on){
+  fbDb.collection("users").doc(uid).set({ lookup: !!on }, { merge: true })
+    .then(loadUserList).catch(function(e){ cloudError(e, "quản lý người dùng"); });
+}
 function toggleUserActive(uid, on){
   fbDb.collection("users").doc(uid).set({ active: !!on }, { merge: true })
     .then(loadUserList).catch(function(e){ cloudError(e, "quản lý người dùng"); });
@@ -11499,7 +11562,7 @@ function createStaffAccount(){
     var uid = cred.user.uid;
     return second.auth().signOut().then(function(){
       return fbDb.collection("users").doc(uid).set({
-        code: code, name: name, role: role, warehouses: whs, active: true, at: Date.now(),
+        code: code, name: name, role: role, warehouses: whs, active: true, lookup: !!(document.getElementById("nuLookup") || {}).checked, at: Date.now(),
         pwd: pwd   // giữ lại để quản lý tra khi nhân viên quên (chỉ quản lý đọc được)
       });
     });
@@ -11708,6 +11771,401 @@ else window.addEventListener("load", cloudInit);
     window.visualViewport.addEventListener("scroll", place);
   }
 })();
+</script>
+<!-- ===== Hộp báo giá (tab Tra cứu) ===== -->
+<button id="lkFloat" class="primary" style="display:none;position:fixed;right:12px;bottom:16px;z-index:50;border-radius:20px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.3);" onclick="lkOpenQuote()">📋 Báo giá (<span id="lkFloatN">0</span>)</button>
+<div class="modal-overlay" id="lkQuoteModal" onclick="if(event.target===this)lkCloseQuote()">
+  <div class="modal-box wide">
+    <p style="font-weight:bold;margin:0 0 8px;">📋 Danh sách báo giá <span id="lkQCount" class="hint"></span></p>
+    <div class="hint" style="margin:0 0 6px;">Gõ sửa trực tiếp được. Số (2), (4) chỉ để xem, không bị copy.</div>
+    <div class="modal-scroll"><div id="lkQList"></div></div>
+    <div class="modal-actions">
+      <button class="primary" onclick="lkCopyQuotes()" id="lkCopyBtn">📋 Sao chép tất cả</button>
+      <button class="ghost" onclick="lkClearQuotes()">🗑 Xoá hết</button>
+      <button class="ghost" onclick="lkCloseQuote()">Đóng</button>
+    </div>
+  </div>
+</div>
+<script>
+/* ================= TAB TRA CỨU (quản lý dữ liệu / báo giá) ================= */
+var LK = (function(){
+        const BRAND_NAMES = { BO: "Bosch", VT: "Varta", DK: "Delkor", RK: "Rocket", GS: "GS", SL: "Solite" };
+
+        const SIZE_TABLE = {
+            "BO 40B19L": "35",
+            "BO 55B19L": "41",
+            "BO 55B24L": "45",
+            "BO 55B24LS": "45",
+            "BO 55D23L": "60",
+            "BO 75D23L": "65",
+            "BO Q85": "Q85 (65ah)",
+            "BO 80D26R": "70",
+            "BO 80D26L": "70",
+            "BO 90D26L": "75",
+            "BO 105D31R": "90",
+            "BO 105D31L": "90",
+            "BO 95E41R": "100",
+            "BO 115F51L": "120",
+            "BO 145G51L": "150",
+            "BO 190H52L": "200",
+            "BO 545.042": "Din45",
+            "BO 562.051": "Din62",
+            "BO 575.068": "Din75",
+            "BO 580.073": "Din80",
+            "BO 600.085": "Din100",
+            "BO 610.092": "Din110",
+            "VT 65B24L": "50",
+            "VT 65B24LS": "50",
+            "VT 80D23L": "65",
+            "VT Q85 (65AH)": "Q85 (65ah)",
+            "VT Q85 (70AH)": "Q85 (70ah)",
+            "VT 80D26L": "70",
+            "VT 100D26L": "75",
+            "VT 56030": "Din60",
+            "VT 56090": "Din60",
+            "VT 57539": "Din75",
+            "VT 59043": "Din90",
+            "VT 60044": "Din100",
+            "VT AGM LN2": "VT Agm Ln2",
+            "VT AGM LN3": "VT Agm Ln3",
+            "VT AGM LN4": "VT Agm Ln4",
+            "VT AGM LN5": "VT Agm Ln5",
+            "VT AGM LN6": "VT Agm Ln6",
+            "DK DF40AL": "40",
+            "DK 55B24L": "46",
+            "DK 55B24LS": "46",
+            "DK 65B24RS": "50",
+            "DK 60D23L": "60",
+            "DK 80D23L": "65",
+            "DK Q85": "Q85 (65ah)",
+            "DK DF70L": "70",
+            "DK 100D26L": "75",
+            "DK 120D31L": "90",
+            "DK 120D31R": "90",
+            "DK 1111K": "100",
+            "DK 1110K": "100",
+            "DK DIN45R": "Din45",
+            "DK 55066": "Din50",
+            "DK 56030": "Din60",
+            "DK 56031": "Din60",
+            "DK 56077": "Din60",
+            "DK 56530": "Din65",
+            "DK 57539": "Din75",
+            "DK 58024": "Din80",
+            "DK 59043": "Din90",
+            "DK 60038": "Din100",
+            "RK 44B19L": "42",
+            "RK 44B19L (K ĐẾ)": "42",
+            "RK 65B24L": "50",
+            "RK 65B24LS": "50",
+            "RK 65B24RS": "50",
+            "RK NX110-5 (R)": "70",
+            "RK NX110-5L": "70",
+            "RK NX110-5ZL": "75",
+            "RK 105D31 (R)": "94",
+            "RK 105D31L": "94",
+            "RK 54464 (R)": "Din44",
+            "RK 55066": "Din50",
+            "RK 56220": "Din62",
+            "RK 57113": "Din71",
+            "RK 57820": "Din78",
+            "RK 58014": "Din80",
+            "RK 59042": "Din90",
+            "RK 60044": "Din100",
+            "RK 61042": "Din110",
+            "RK Q90": "Q90 (73ah)",
+            "RK EFB L3": "EFB L3",
+            "RK AGM L3": "Agm L3",
+            "RK AGM L4": "Agm L4",
+            "GS 40B19L": "35",
+            "GS 44B19L": "40",
+            "GS 46B24L": "45",
+            "GS 46B24LS": "45",
+            "GS 46B24R": "45",
+            "GS 55D23L": "60",
+            "GS 75D23L": "65",
+            "GS Q85": "Q85 (65ah)",
+            "GS 80D26L": "70",
+            "GS 85D26L": "75",
+            "GS 95D31L": "80",
+            "GS 105D31L": "90",
+            "GS 115D33C": "100",
+            "GS DIN45": "Din45",
+            "GS DIN60": "Din60",
+            "GS DIN70": "Din70",
+            "GS DIN80": "Din80",
+            "SL 42B19L": "38",
+            "SL 50B19L": "40",
+            "SL 55B24L": "45",
+            "SL 55B24LS": "45",
+            "SL 65D23L": "60",
+            "SL 75D23L": "65",
+            "SL N100": "100",
+            "SL 100R": "100",
+            "SL 54316": "Din43",
+            "SL 55016": "Din50",
+            "SL 55559": "Din55",
+            "SL 56219": "Din62",
+            "SL 57113": "Din71",
+            "SL 58014": "Din80",
+            "SL 59042": "Din90",
+            "SL 60038": "Din100"
+};
+
+        function normCode(code) {
+            return (code || "").replace(/\s+/g, " ").trim().toUpperCase();
+        }
+
+        // Đổi giá trị trong bảng thành chữ hiện trong câu: 45 -> "45ah", Din60 -> "Din60ah",
+        // còn dạng "Q85 (65ah)" hoặc "Agm Ln2" thì giữ nguyên
+        function sizeToLabel(v) {
+            v = (v || "").trim().replace(/^(BO|VT|DK|RK|GS|SL)\s+/i, "");
+            if (/^\d+$/.test(v)) return v + "ah";
+            if (/^din\s*\d+$/i.test(v)) return "Din" + v.replace(/\D/g, "") + "ah";
+            return v;
+        }
+
+        // Đoán cỡ từ ô Gợi ý khi mã chưa có trong bảng: "Kd60, Kd62" -> Din60ah; "L45ah, L50ah" -> 45ah
+        function sizeFromSugg(sugg) {
+            let first = (sugg || "").split(",")[0].trim().replace(/^[KLG](?=[a-z0-9])/i, "");
+            if (/^d\d+/i.test(first)) return "Din" + first.match(/\d+/)[0] + "ah";
+            if (/^\d+$/.test(first)) return first + "ah";
+            if (/^\d+ah$/i.test(first)) return first.toLowerCase();
+            return first ? first.charAt(0).toUpperCase() + first.slice(1) : "";
+        }
+        // "1.680" -> "1.680.000"; "920" -> "920.000"
+        function formatFullPrice(val) {
+            let n = parseInt(String(val).replace(/\./g, ""), 10) * 1000;
+            return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+        // Số tháng bảo hành theo 2 chữ đầu của mã. Mã khác (GS...) mặc định 6 tháng.
+        const WARRANTY_MONTHS = { DK: 9, VT: 9, RK: 9, SL: 9, BO: 12 };
+        function warrantyMonths(row) {
+            let prefix = normCode(row.cells[0].textContent).split(" ")[0];
+            return WARRANTY_MONTHS[prefix] || 6;
+        }
+  return { BRAND_NAMES:BRAND_NAMES, SIZE_TABLE:SIZE_TABLE, normCode:normCode, sizeToLabel:sizeToLabel,
+           sizeFromSugg:sizeFromSugg, formatFullPrice:formatFullPrice };
+})();
+var lkRows = [], lkWh = null, lkAll = false, lkEditId = null, lkQuotes = [], _lkListening = false;
+try{ lkRows = JSON.parse(localStorage.getItem("qlk_lookup") || "[]") || []; }catch(e){ lkRows = []; }
+function lkIsAdmin(){ return typeof cloudUser !== "undefined" && !!cloudUser && cloudUser.role === "admin"; }
+function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
+function lkApplyPerm(){
+  var b = document.getElementById("lkTabBtn"); if(b) b.style.display = lkCan() ? "" : "none";
+  var a = document.getElementById("lkAdmin"); if(a) a.style.display = lkIsAdmin() ? "" : "none";
+  lkFloatSync(_curTab);
+}
+function lkFloatSync(id){
+  var f = document.getElementById("lkFloat"); if(!f) return;
+  document.getElementById("lkFloatN").textContent = lkQuotes.length;
+  f.style.display = (id === "tab-lookup" && lkQuotes.length && lkCan()) ? "" : "none";
+}
+function lkCache(){ try{ localStorage.setItem("qlk_lookup", JSON.stringify(lkRows)); }catch(e){} }
+function lkSave(){ lkCache(); }   // chỉ lưu trên máy này, không đưa lên online
+function lkListen(){}   // dữ liệu tra cứu không đồng bộ online
+function lkParse(raw){
+  var t = String(raw || "").toLowerCase().split(/\s+/).filter(Boolean), pct = "";
+  if(t.length >= 2){ var m = t[t.length-1].match(/^([24])%?$/); if(m){ pct = m[1]; t.pop(); } }
+  return { tokens: t, pct: pct };
+}
+function lkKey(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+function lkLev(a, b){
+  var p = [], i, j, prev, t;
+  for(j = 0; j <= b.length; j++) p[j] = j;
+  for(i = 1; i <= a.length; i++){
+    prev = p[0]; p[0] = i;
+    for(j = 1; j <= b.length; j++){ t = p[j]; p[j] = Math.min(p[j]+1, p[j-1]+1, prev + (a[i-1] === b[j-1] ? 0 : 1)); prev = t; }
+  }
+  return p[b.length];
+}
+function lkNearDist(r, qKey){
+  var c = [lkKey(LK.normCode(r.code).replace(/^[A-Z]{2}\s+/, ""))];
+  String(r.sugg || "").split(",").forEach(function(s){ s = lkKey(s).replace(/^[kgl](?=\d|d\d|ln)/, ""); if(s) c.push(s); });
+  return Math.min.apply(null, c.map(function(k){ return lkLev(qKey, k); }));
+}
+function lkWhIds(){
+  var all = db.warehouses.map(function(w){ return w.id; });
+  return lkWh === null ? all : all.filter(function(id){ return lkWh.has(id); });
+}
+function lkTogWh(id, on){
+  if(lkWh === null) lkWh = new Set(db.warehouses.map(function(w){ return w.id; }));
+  if(on) lkWh.add(id); else lkWh.delete(id);
+  renderLookup();
+}
+function lkAllWh(on){ lkWh = on ? null : new Set(); renderLookup(); }
+function lkPriceHtml(text, pct, id){
+  text = String(text || "");
+  var re = /(\d+%)?(\d{1,3}(?:\.\d{3})+|\d{3,4})(\s*db\b)?/gi, m, ms = [], last = 0, out = "", has = false;
+  while((m = re.exec(text)) !== null) ms.push(m);
+  if(pct !== null) has = ms.some(function(x){ return (x[1] ? x[1].replace("%", "") : "") === pct; });
+  ms.forEach(function(x){
+    var p = x[1] ? x[1].replace("%", "") : "";
+    out += escapeHtml(text.slice(last, x.index));
+    last = x.index + x[0].length;
+    if(has && p !== pct) return;
+    out += '<span class="lk-pl" data-r="' + id + '" data-v="' + x[2] + '" data-p="' + p + '" data-d="' + (x[3] ? 1 : "") + '">' + escapeHtml(x[0]) + '</span>';
+  });
+  return out + escapeHtml(text.slice(last));
+}
+function lkRowHtml(r, it, pct){
+  var zero = it && it.qty === 0;
+  var qty = it ? (it.qty === null || it.qty === undefined ? "chưa nhập SL" : "SL " + it.qty) : "";
+  return '<div class="lk-row' + (zero ? " lk-zero" : "") + '"><div class="lk-code">' + escapeHtml(r.code) +
+    (qty ? '<span class="lk-qty">' + qty + '</span>' : '') + '</div><div>' + lkPriceHtml(r.price, pct, r.id) + '</div>' +
+    (r.sugg ? '<div class="hint">' + escapeHtml(r.sugg) + '</div>' : '') +
+    (lkIsAdmin() ? '<div><button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkEdit(\'' + r.id + '\')">Sửa</button>' +
+      '<button class="ghost" style="padding:3px 8px;font-size:12px;" onclick="lkDel(\'' + r.id + '\')">Xoá</button></div>' : '') + '</div>';
+}
+function lkGroups(list, map, wids, pct, cap){
+  var out = "";
+  db.warehouses.forEach(function(w){
+    if(wids.indexOf(w.id) < 0) return;
+    var rows = list.filter(function(r){ return map[w.id + "|" + codeKey(r.code)]; });
+    if(!rows.length) return;
+    var more = cap && rows.length > cap ? rows.length - cap : 0;
+    if(cap) rows = rows.slice(0, cap);
+    out += '<div class="lk-wh">🏬 ' + escapeHtml(w.name) + '</div>' +
+      rows.map(function(r){ return lkRowHtml(r, map[w.id + "|" + codeKey(r.code)], pct); }).join("") +
+      (more ? '<div class="hint">… còn ' + more + ' mã nữa, gõ từ khoá để lọc.</div>' : '');
+  });
+  return out;
+}
+function renderLookup(){
+  var box = document.getElementById("lkResults"); if(!box) return;
+  lkApplyPerm();
+  if(!lkCan()){ box.innerHTML = '<div class="empty">Bạn chưa được cấp quyền xem mục này.</div>'; return; }
+  var bar = document.getElementById("lkWhBar"), wids = lkWhIds();
+  bar.innerHTML = db.warehouses.length ? db.warehouses.map(function(w){
+    return '<label class="lk-chip"><input type="checkbox" onchange="lkTogWh(\'' + w.id + '\',this.checked)"' +
+      (wids.indexOf(w.id) >= 0 ? " checked" : "") + '> ' + escapeHtml(w.name) + '</label>';
+  }).join("") : '<div class="empty">Chưa có kho nào.</div>';
+  var q = lkParse(document.getElementById("lkSearch").value), hasQ = q.tokens.length > 0, pct = hasQ ? q.pct : null;
+  var match = function(r){
+    if(!hasQ) return true;
+    var h = (r.code + " " + r.price + " " + (r.sugg || "")).toLowerCase();
+    return q.tokens.every(function(t){ return h.indexOf(t) > -1; });
+  };
+  if(!lkRows.length){ box.innerHTML = '<div class="empty">Máy này chưa có dữ liệu tra cứu. Bấm “Nhập dữ liệu (JSON)” ở trên.</div>'; return; }
+  var hit = lkRows.filter(match);
+  if(lkIsAdmin() && lkAll){
+    box.innerHTML = hit.length ? hit.map(function(r){ return lkRowHtml(r, null, pct); }).join("") : '<div class="empty">Không có dữ liệu khớp.</div>';
+    return;
+  }
+  if(!wids.length){ box.innerHTML = '<div class="empty">Chọn ít nhất một kho ở trên.</div>'; return; }
+  var map = {};
+  db.items.forEach(function(i){ map[i.whId + "|" + codeKey(i.code)] = i; });
+  var html = lkGroups(hit, map, wids, pct, hasQ ? 0 : 120);
+  var near = "";
+  if(hasQ){
+    var qKey = lkKey(q.tokens.join("")).replace(/^[kgl](?=\d|d\d|ln)/, ""), thr = qKey.length <= 4 ? 1 : 2, ids = {};
+    hit.forEach(function(r){ ids[r.id] = 1; });
+    var cand = lkRows.filter(function(r){ return !ids[r.id]; }).map(function(r){ return { r:r, d:lkNearDist(r, qKey) }; })
+      .filter(function(x){ return x.d <= thr; }).sort(function(a, b){ return a.d - b.d; }).slice(0, 12).map(function(x){ return x.r; });
+    near = lkGroups(cand, map, wids, pct, 0);
+  }
+  box.innerHTML = (html || '<div class="empty" style="margin-top:10px;">Không có mã nào khớp trong kho đã chọn.</div>') +
+    (near ? '<div class="lk-sec">💡 Mã gần giống</div>' + near : '');
+}
+/* ----- Báo giá ----- */
+function lkSentence(r, val, isDb){
+  var code = LK.normCode(r.code), prefix = code.split(" ")[0], brand = LK.BRAND_NAMES[prefix] || "";
+  var rest = brand ? code.slice(prefix.length).trim() : code, ov = (r.size || "").trim();
+  var label = ov ? LK.sizeToLabel(ov) : (LK.SIZE_TABLE[code] ? LK.sizeToLabel(LK.SIZE_TABLE[code]) : LK.sizeFromSugg(r.sugg));
+  var s = [brand, label || rest, "giá", LK.formatFullPrice(val)].filter(Boolean).join(" ");
+  return isDb ? s + " đổi bình cũ" : s;
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest && e.target.closest(".lk-pl"); if(!el) return;
+  var r = lkRows.filter(function(x){ return x.id === el.dataset.r; })[0]; if(!r) return;
+  var t = lkSentence(r, el.dataset.v, el.dataset.d === "1"), tag = el.dataset.p || "";
+  if(!lkQuotes.some(function(x){ return x.t.trim() === t && x.tag === tag; })) lkQuotes.push({ t:t, tag:tag });
+  lkFloatSync("tab-lookup");
+});
+function lkOpenQuote(){ lkRenderQuotes(); document.getElementById("lkQuoteModal").classList.add("active"); }
+function lkCloseQuote(){ document.getElementById("lkQuoteModal").classList.remove("active"); }
+function lkRenderQuotes(){
+  document.getElementById("lkQCount").textContent = "(" + lkQuotes.length + ")";
+  document.getElementById("lkQList").innerHTML = lkQuotes.map(function(x, i){
+    return '<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:6px;"><textarea rows="2" style="flex:1;padding:6px;border:1px solid var(--line);border-radius:6px;font-size:14px;" oninput="lkQuotes[' + i + '].t=this.value">' +
+      escapeHtml(x.t) + '</textarea>' + (x.tag ? '<span style="color:#c9741c;font-size:12px;">(' + x.tag + ')</span>' : '') +
+      '<button class="ghost" onclick="lkDelQuote(' + i + ')">✕</button></div>';
+  }).join("") || '<div class="empty">Chưa có dòng nào.</div>';
+}
+function lkDelQuote(i){ lkQuotes.splice(i, 1); lkRenderQuotes(); lkFloatSync("tab-lookup"); }
+function lkClearQuotes(){ lkQuotes = []; lkRenderQuotes(); lkFloatSync("tab-lookup"); lkCloseQuote(); }
+function lkCopyQuotes(){
+  var text = lkQuotes.map(function(x){ return x.t.replace(/\s+$/, ""); }).filter(Boolean).join("\n\n");
+  var done = function(){ var b = document.getElementById("lkCopyBtn"); b.textContent = "✅ Đã chép"; setTimeout(function(){ b.textContent = "📋 Sao chép tất cả"; }, 1500); };
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, function(){ lkCopyOld(text); done(); }); }
+  else { lkCopyOld(text); done(); }
+}
+function lkCopyOld(text){
+  var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta);
+}
+/* ----- Quản lý dữ liệu (chỉ quản lý) ----- */
+function lkTogAdmin(){
+  var b = document.getElementById("lkAdmBody"), open = b.style.display === "none";
+  b.style.display = open ? "" : "none"; document.getElementById("lkAdmArrow").textContent = open ? "▴" : "▾";
+}
+function lkResetForm(){
+  lkEditId = null;
+  ["lkCode", "lkPrice", "lkSugg", "lkSize"].forEach(function(i){ document.getElementById(i).value = ""; });
+  document.getElementById("lkSaveBtn").textContent = "Thêm dữ liệu";
+}
+function lkEdit(id){
+  var r = lkRows.filter(function(x){ return x.id === id; })[0]; if(!r) return;
+  lkEditId = id;
+  document.getElementById("lkCode").value = r.code; document.getElementById("lkPrice").value = r.price || "";
+  document.getElementById("lkSugg").value = r.sugg || ""; document.getElementById("lkSize").value = r.size || "";
+  document.getElementById("lkSaveBtn").textContent = "Lưu sửa";
+  document.getElementById("lkAdmBody").style.display = ""; document.getElementById("lkAdmArrow").textContent = "▴";
+  document.getElementById("lkAdmin").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function lkDel(id){
+  var r = lkRows.filter(function(x){ return x.id === id; })[0]; if(!r) return;
+  askConfirm("Xoá dòng " + r.code + " khỏi dữ liệu tra cứu?", function(){
+    lkRows = lkRows.filter(function(x){ return x.id !== id; }); lkSave(); renderLookup();
+  });
+}
+function lkSaveRow(){
+  if(!lkIsAdmin()) return;
+  var code = LK.normCode(document.getElementById("lkCode").value);
+  if(!code){ alert("Nhập mã."); return; }
+  if(lkRows.some(function(x){ return x.id !== lkEditId && LK.normCode(x.code) === code; })){ alert("Mã " + code + " đã có trong dữ liệu."); return; }
+  var o = { code: code, price: document.getElementById("lkPrice").value.trim(), sugg: document.getElementById("lkSugg").value.trim(), size: document.getElementById("lkSize").value.trim() };
+  var cur = lkRows.filter(function(x){ return x.id === lkEditId; })[0];
+  if(cur) Object.assign(cur, o); else lkRows.push(Object.assign({ id: uid() }, o));
+  lkSave(); lkResetForm(); renderLookup();
+}
+function lkExport(){
+  var text = JSON.stringify(lkRows.map(function(r){ return { code:r.code, price:r.price, sugg:r.sugg, img:r.img || "", size:r.size || "" }; }), null, 2);
+  var f = new File([text], "du-lieu-tra-cuu-" + new Date().toISOString().slice(0, 10) + ".json", { type: "application/json" });
+  if(navigator.canShare && navigator.canShare({ files: [f] })){ navigator.share({ files: [f] }).catch(function(){}); return; }
+  var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+function lkImport(ev){
+  var file = ev.target.files[0]; if(!file) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    try{
+      var d = JSON.parse(rd.result); if(!Array.isArray(d)) d = d.rows;
+      if(!Array.isArray(d)) throw new Error("sai định dạng");
+      var add = 0, upd = 0;
+      d.forEach(function(x){
+        var code = LK.normCode(x && x.code); if(!code) return;
+        var cur = lkRows.filter(function(r){ return LK.normCode(r.code) === code; })[0];
+        var o = { code: code, price: String(x.price || ""), sugg: String(x.sugg || ""), img: x.img || "", size: x.size || "" };
+        if(cur){ Object.assign(cur, o); upd++; } else { lkRows.push(Object.assign({ id: uid() }, o)); add++; }
+      });
+      lkSave(); renderLookup(); alert("✅ Nhập xong: thêm " + add + ", cập nhật " + upd + " mã.");
+    }catch(e){ alert("Không đọc được file: " + e.message); }
+    ev.target.value = "";
+  };
+  rd.readAsText(file);
+}
 </script>
 </body>
 </html>
