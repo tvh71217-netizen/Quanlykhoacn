@@ -38,6 +38,10 @@
   .lk-secbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:#faf9f4;}
   .lk-secbox button{margin:4px 4px 0 0;}
   .lk-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:4px;}
+  @media (min-width:601px){
+    .lk-tw{overflow:auto;max-height:calc(100vh - 140px);}
+    .lk-tbl th{position:sticky;top:0;z-index:2;}
+  }
   .lk-tbl{width:100%;table-layout:fixed;border-collapse:collapse;}
   .lk-tbl th,.lk-tbl td{padding:10px 8px;border-bottom:1px solid #eee;text-align:left;word-break:break-word;vertical-align:middle;}
   .lk-tbl th{background:#f8f8f8;}
@@ -50,12 +54,6 @@
   .lk-be,.lk-bd{color:#fff;border:none;border-radius:4px;font-size:12px;padding:5px 8px;margin:0 5px 2px 0;cursor:pointer;}
   .lk-be{background:#3498db;} .lk-bd{background:#e67e22;}
   #tab-lookup.lk-hide-sugg .lk-tbl col:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl th:nth-child(3),#tab-lookup.lk-hide-sugg .lk-tbl td:nth-child(3){display:none;}
-  @media (max-width:600px){
-    .lk-tbl{min-width:0 !important;}
-    .lk-tbl col:nth-child(1){width:28% !important;} .lk-tbl col:nth-child(2){width:27% !important;} .lk-tbl col:nth-child(3){width:27% !important;} .lk-tbl col:nth-child(4){width:18% !important;}
-    .lk-adm col:nth-child(1){width:21% !important;} .lk-adm col:nth-child(2){width:17% !important;} .lk-adm col:nth-child(3){width:21% !important;} .lk-adm col:nth-child(4){width:16% !important;} .lk-adm col:nth-child(5){width:25% !important;}
-    .lk-adm .lk-be,.lk-adm .lk-bd{display:block;margin:0 0 4px 0;width:100%;}
-  }
   @media (max-width:600px){ .lk-tbl th,.lk-tbl td{padding:6px 4px;font-size:13px;} .lk-th{width:40px;height:40px;} }
   .quote-list { margin: 8px 0 10px; max-height: 50vh; overflow-y: auto; }
   .quote-list:empty::before { content: "Chưa có dòng nào. Đóng hộp này rồi bấm vào giá để thêm."; color: #999; font-size: 14px; }
