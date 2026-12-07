@@ -484,6 +484,10 @@ body.kb-open{padding-bottom:340px;}
 #txBulkModal textarea{height:84px !important;}
 #txBulkSugRow{flex:0 0 auto;margin-top:4px;}
 #askModal{z-index:130;}
+body.kb-open #txBulkModal{align-items:flex-start;}
+body.kb-open #txBulkModal .modal-box{height:calc(100dvh - 340px);max-height:calc(100dvh - 340px);}
+.txr-sug{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+.txr-sug button{flex:0 0 auto;padding:7px 12px;border:1px solid #bcd3f5;border-radius:16px;background:#eaf2ff;font-size:15px;font-weight:700;font-family:inherit;color:#111;cursor:pointer;white-space:nowrap;}
 .txb-head{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 8px;flex:0 0 auto;}
 .txb-title{flex:1 1 auto;min-width:0;font-weight:700;font-size:17px;line-height:1.3;word-break:break-word;}
 .txb-gear{flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;cursor:pointer;}
@@ -1194,8 +1198,8 @@ body.kb-open{padding-bottom:340px;}
     </div>
     <div class="modal-scroll">
       <div class="row" style="margin-bottom:8px;">
-        <select id="txBulkWh" style="flex:1 1 0;min-width:0;" onchange="txBulkWhChanged()"></select>
-        <select id="txBulkPartner" style="flex:1 1 0;min-width:0;display:none;" onchange="txBulkPreview()"></select>
+        <select id="txBulkWh" style="flex:0 0 auto;width:100%;min-width:0;" onchange="txBulkWhChanged()"></select>
+        <select id="txBulkPartner" style="flex:0 0 auto;width:100%;min-width:0;display:none;" onchange="txBulkPreview()"></select>
       </div>
       <div id="txBulkTextWrap">
       <textarea id="txBulkArea" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="height:96px;" placeholder="DK, 4, 1a/2b/1c&#10;DF40AL, 3, A&#10;55B24L, 2, B/C" oninput="txBulkPreview()"></textarea>
@@ -8645,12 +8649,12 @@ function txBulkSetMode(m, silent){
 }
 function txBulkRowHtml(c, q, d, d2){
   let sw = _txBulkKind === "swap";
-  let cI = `<input type="text" class="c" list="txBulkCodes" placeholder="MÃ" value="${escapeHtml(c || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
-  let qI = `<input type="text" class="q" inputmode="numeric" pattern="[0-9]*" placeholder="SL" value="${escapeHtml(q || "")}" autocomplete="off" enterkeyhint="next">`;
+  let cI = `<input type="text" class="c" placeholder="MÃ" value="${escapeHtml(c || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  let qI = `<input type="text" class="q" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="SL" value="${escapeHtml(q || "")}" autocomplete="off" enterkeyhint="next">`;
   let xB = `<button type="button" class="x" aria-label="Xoá dòng">✕</button>`;
-  let dI = `<input type="text" class="d" placeholder="${sw ? "Date đi" : "Date"}" value="${escapeHtml(d || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  let dI = `<input type="text" class="d" maxlength="40" placeholder="${sw ? "Date đi" : "Date"}" value="${escapeHtml(d || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
   if(!sw) return `<div class="txr"><div class="txr-line">${cI}${qI}${dI}${xB}</div><div class="txr-info"></div></div>`;
-  let d2I = `<input type="text" class="d2" placeholder="Date mới" value="${escapeHtml(d2 || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  let d2I = `<input type="text" class="d2" maxlength="40" placeholder="Date mới" value="${escapeHtml(d2 || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
   return `<div class="txr sw"><div class="txr-line">${cI}${qI}${xB}</div><div class="txr-line">${dI}${d2I}<span style="flex:0 0 28px;"></span></div><div class="txr-info"></div></div>`;
 }
 function txBulkAddRow(focus, c, q, d, d2){
@@ -8748,10 +8752,70 @@ function txBulkRowsInfo(){
       .map(i => `<option value="${escapeHtml(i.code)}"></option>`).join("");
   }
 }
+/* Gợi ý mã: chip ngay dưới ô mã đang gõ. Chạm chip -> điền mã, nhảy sang ô SL. */
+function txBulkSugList(typed){
+  let whId = document.getElementById("txBulkWh").value;
+  let t = codeKey(String(typed || "").trim().toUpperCase());
+  let items = db.items.filter(i => i.whId === whId && (_txBulkType === "in" || (i.qty || 0) > 0));
+  let pre = [], inc = [];
+  items.forEach(i => {
+    let k = codeKey(i.code);
+    if(!t){ pre.push(i); return; }
+    let ix = k.indexOf(t);
+    if(ix === 0) pre.push(i); else if(ix > 0) inc.push(i);
+  });
+  return pre.concat(inc).slice(0, 12).map(i => i.code);
+}
+function txBulkSugRender(inp){
+  let row = inp.closest(".txr");
+  if(!row) return;
+  let list = txBulkSugList(inp.value);
+  let strip = row.querySelector(".txr-sug");
+  let exact = list.length === 1 && codeKey(list[0]) === codeKey(inp.value.trim().toUpperCase());
+  if(!list.length || exact){ if(strip) strip.remove(); return; }
+  if(!strip){
+    strip = document.createElement("div");
+    strip.className = "txr-sug";
+    row.querySelector(".txr-line").insertAdjacentElement("afterend", strip);
+  }
+  strip.innerHTML = list.map(c => `<button type="button" data-code="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+}
+function txBulkSugPick(row, code){
+  let inp = row.querySelector("input.c");
+  inp.value = code;
+  let strip = row.querySelector(".txr-sug"); if(strip) strip.remove();
+  txBulkRowsSync();
+  row.querySelector("input.q").focus();
+}
 (function(){
   let box = document.getElementById("txBulkRows");
   if(!box) return;
-  box.addEventListener("input", txBulkRowsSync);
+  box.addEventListener("input", function(ev){
+    if(ev.target && ev.target.classList.contains("c")) txBulkSugRender(ev.target);
+    txBulkRowsSync();
+  });
+  box.addEventListener("focusin", function(ev){
+    if(ev.target && ev.target.classList && ev.target.classList.contains("c")) txBulkSugRender(ev.target);
+  });
+  box.addEventListener("focusout", function(ev){
+    if(!(ev.target && ev.target.classList && ev.target.classList.contains("c"))) return;
+    setTimeout(function(){
+      let a = document.activeElement;
+      box.querySelectorAll(".txr-sug").forEach(st => {
+        let r = st.closest(".txr");
+        if(!a || !r || !r.contains(a) || !a.classList.contains("c")) st.remove();
+      });
+    }, 150);
+  });
+  /* chạm chip: xử lý ngay lúc chạm (preventDefault giữ nguyên con trỏ, giống bàn phím riêng) */
+  function sugPress(ev){
+    let b = ev.target && ev.target.closest ? ev.target.closest(".txr-sug button") : null;
+    if(!b) return;
+    ev.preventDefault();
+    txBulkSugPick(b.closest(".txr"), b.getAttribute("data-code"));
+  }
+  if(window.PointerEvent) box.addEventListener("pointerdown", sugPress);
+  else { box.addEventListener("touchstart", sugPress, { passive: false }); box.addEventListener("mousedown", sugPress); }
   box.addEventListener("change", txBulkRowsSync);   // chọn gợi ý từ datalist
   box.addEventListener("click", function(ev){
     let x = ev.target.closest("button.x");
@@ -8767,7 +8831,15 @@ function txBulkRowsInfo(){
     if(!t || t.tagName !== "INPUT") return;
     ev.preventDefault();
     let row = t.closest(".txr");
-    if(t.classList.contains("c")) row.querySelector("input.q").focus();
+    if(t.classList.contains("c")){
+      if(_txBulkType === "out"){
+        let list = txBulkSugList(t.value);
+        let typedK = codeKey(t.value.trim().toUpperCase());
+        if(list.length && typedK && !list.some(c => codeKey(c) === typedK)){ txBulkSugPick(row, list[0]); return; }
+      }
+      let st = row.querySelector(".txr-sug"); if(st) st.remove();
+      row.querySelector("input.q").focus();
+    }
     else if(t.classList.contains("q")) row.querySelector("input.d").focus();
     else if(t.classList.contains("d") && row.querySelector("input.d2")) row.querySelector("input.d2").focus();
     else {
@@ -9619,6 +9691,7 @@ function ensureVisibleMinimal(el){
 
   for(var n = 1; n <= 12; n++) numEl.appendChild(mkKey(String(n)));
   for(var c = 65; c <= 77; c++) letEl.appendChild(mkKey(String.fromCharCode(c)));
+  var slashKey = mkKey("/"), xKey = mkKey("X"); slashKey.style.display = "none"; xKey.style.display = "none"; letEl.appendChild(slashKey); letEl.appendChild(xKey);
   for(var d = 0; d <= 9; d++)  digEl.appendChild(mkKey(String(d)));
 
   function mkKey(t){
@@ -9631,6 +9704,11 @@ function ensureVisibleMinimal(el){
   function kindOf(el){
     if(!el || el.tagName !== "INPUT") return null;
     if(el.classList.contains("date-chip")) return "date";
+    if(el.closest && el.closest("#txBulkRows")){          // Nhập nhiều mã - Cách 2
+      if(el.classList.contains("q")) return "qty";
+      if(el.classList.contains("d") || el.classList.contains("d2")) return "date";
+      return null;
+    }
     var id = el.id || "";
     if(id === "txQty" || id === "newCodeQty" || /^qty-/.test(id) || /^addQty-/.test(id)) return "qty";
     return null;
@@ -9652,6 +9730,10 @@ function ensureVisibleMinimal(el){
     var isDate = (kind === "date");
     numEl.style.display = isDate ? "grid" : "none";
     letEl.style.display = isDate ? "grid" : "none";
+    var inBulk = !!(isDate && el.closest && el.closest("#txBulkRows"));
+    slashKey.style.display = inBulk ? "" : "none";   // 1a/2b/1c
+    xKey.style.display = inBulk ? "" : "none";       // 1x11F (Bosch)
+    letEl.style.gridTemplateColumns = inBulk ? "repeat(8,1fr)" : "";
     digEl.style.display = isDate ? "none" : "grid";
     doneEl.textContent  = isDate ? "✓ Xong" : "↵ Nhập";
     ttlEl.firstChild.nodeValue = isDate ? "Date " : "Số lượng ";
