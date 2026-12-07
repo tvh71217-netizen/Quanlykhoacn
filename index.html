@@ -483,7 +483,14 @@ body.kb-open{padding-bottom:340px;}
 #txBulkModal .modal-box{width:100%;max-width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;padding:10px 10px calc(8px + env(safe-area-inset-bottom));}
 #txBulkModal textarea{height:84px !important;}
 #txBulkSugRow{flex:0 0 auto;margin-top:4px;}
-.txm-tabs{display:flex;gap:6px;margin:0 0 8px;}
+#askModal{z-index:130;}
+.txb-head{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 8px;flex:0 0 auto;}
+.txb-title{flex:1 1 auto;min-width:0;font-weight:700;font-size:17px;line-height:1.3;word-break:break-word;}
+.txb-gear{flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;cursor:pointer;}
+.txb-set{position:absolute;right:0;top:46px;z-index:5;width:min(270px,92%);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.2);padding:8px;display:flex;flex-direction:column;gap:6px;}
+.txb-set-h{font-size:12px;font-weight:700;color:#666;}
+.txr.sw .txr-line + .txr-line{margin-top:6px;}
+.txr input.d2{flex:1 1 0;min-width:0;}
 .txm-btn{flex:1 1 0;min-width:0;height:42px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:#f3f4f1;color:#111;font-size:14px;font-weight:700;font-family:inherit;cursor:pointer;}
 .txm-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;}
 .txr-head,.txr-line{display:flex;gap:6px;align-items:center;}
@@ -1176,26 +1183,27 @@ body.kb-open{padding-bottom:340px;}
 <!-- Modal nhập / xuất nhiều mã cùng lúc (tab Nhập / Xuất) -->
 <div class="modal-overlay" id="txBulkModal">
   <div class="modal-box wide">
-    <p class="modal-title" style="font-weight:bold;">Nhập / xuất nhiều mã cùng lúc</p>
-    <div class="modal-scroll">
-      <div class="row" style="margin-bottom:8px;">
-        <select id="txBulkWh" style="flex:0 0 auto;" onchange="txBulkPreview()"></select>
-        <div style="display:flex;flex:0 0 auto;gap:6px;">
-          <button type="button" id="txBulkInBtn" class="tx-type-btn tx-type-in" style="flex:1 1 0;min-width:0;height:46px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;" onclick="txBulkSetType('in')">☐ Nhập</button>
-          <button type="button" id="txBulkOutBtn" class="tx-type-btn tx-type-out" style="flex:1 1 0;min-width:0;height:46px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;font-weight:700;" onclick="txBulkSetType('out')">☐ Xuất</button>
-        </div>
-      </div>
-      <div class="txm-tabs">
+    <div class="txb-head">
+      <div id="txBulkTitle" class="txb-title">Nhập nhiều mã</div>
+      <button type="button" class="txb-gear" onclick="txBulkToggleSettings()" aria-label="Cài đặt kiểu nhập" title="Kiểu nhập">⚙️</button>
+      <div id="txBulkSettings" class="txb-set" style="display:none;">
+        <div class="txb-set-h">Kiểu nhập</div>
         <button type="button" id="txBulkM1" class="txm-btn" onclick="txBulkSetMode(1)">Cách 1: Nhập text</button>
         <button type="button" id="txBulkM2" class="txm-btn" onclick="txBulkSetMode(2)">Cách 2: Nhập từng ô</button>
       </div>
+    </div>
+    <div class="modal-scroll">
+      <div class="row" style="margin-bottom:8px;">
+        <select id="txBulkWh" style="flex:1 1 0;min-width:0;" onchange="txBulkWhChanged()"></select>
+        <select id="txBulkPartner" style="flex:1 1 0;min-width:0;display:none;" onchange="txBulkPreview()"></select>
+      </div>
       <div id="txBulkTextWrap">
       <textarea id="txBulkArea" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="height:96px;" placeholder="DK, 4, 1a/2b/1c&#10;DF40AL, 3, A&#10;55B24L, 2, B/C" oninput="txBulkPreview()"></textarea>
-      <p style="font-size:12px;color:var(--muted);margin:4px 0 6px;">Mỗi dòng: <b>mã, SL, date</b>. Cùng mã khác date: <code>DK, 4, 1a/2b/1c</code> = 1 bình A, 2 bình B, 1 bình C (cộng lại phải bằng SL). Một date chung cho cả dòng: <code>DF40AL, 3, A</code>. Viết số bình bằng x cũng được (<code>1xA/2xB</code>). <b>Bosch</b> phải dùng x: <code>BO 55B19L, 1, 1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
+      <p id="txBulkHint" style="font-size:12px;color:var(--muted);margin:4px 0 6px;">Mỗi dòng: <b>mã, SL, date</b>. Cùng mã khác date: <code>DK, 4, 1a/2b/1c</code> = 1 bình A, 2 bình B, 1 bình C (cộng lại phải bằng SL). Một date chung cho cả dòng: <code>DF40AL, 3, A</code>. Viết số bình bằng x cũng được (<code>1xA/2xB</code>). <b>Bosch</b> phải dùng x: <code>BO 55B19L, 1, 1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
       </div>
       <div id="txBulkRowsWrap" style="display:none;">
-        <p style="font-size:12px;color:var(--muted);margin:0 0 6px;">Date: <code>A</code> = chung cả dòng · <code>1a/2b/1c</code> = chia theo bình · Bosch: <code>1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
-        <div class="txr-head"><span class="c">Mã</span><span class="q">SL</span><span class="d">Date</span><span class="x"></span></div>
+        <p id="txBulkRowsHint" style="font-size:12px;color:var(--muted);margin:0 0 6px;">Date: <code>A</code> = chung cả dòng · <code>1a/2b/1c</code> = chia theo bình · Bosch: <code>1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
+        <div class="txr-head" id="txBulkRowsHead"><span class="c">Mã</span><span class="q">SL</span><span class="d">Date</span><span class="x"></span></div>
         <div id="txBulkRows"></div>
         <button type="button" class="txr-add" onclick="txBulkAddRow(true)">+ Thêm dòng</button>
         <datalist id="txBulkCodes"></datalist>
@@ -8559,7 +8567,9 @@ function parseBulkLines(text){
    Mỗi dòng "mã SL date" -> mỗi dòng ghi thành MỘT giao dịch riêng như ghi tay.
    Chỉ Nhập và Xuất thường (Đổi date / Nhập từ kho / Xuất tới kho vẫn ghi từng mã).
    =================================================================== */
-var _txBulkType = "in";
+var _txBulkType = "in";    // gốc: in (nhập, nhập từ kho) / out (xuất, xuất tới kho, đổi date)
+var _txBulkKind = "in";    // in | out | swap | recv | send — lấy từ loại đang chọn ở tab Nhập / Xuất
+var _txBulkHintDef = null;
 var _txBulkMode = 1;   // 1 = nhập text, 2 = nhập từng ô
 try{ if(localStorage.getItem("txBulkMode") === "2") _txBulkMode = 2; }catch(e){}
 var _txBulkDlKey = "";
@@ -8586,28 +8596,37 @@ function txBulkNewSet(el){
 }
 function openTxBulk(){
   if(db.warehouses.length === 0){ alert("Vui lòng thêm kho trước!"); return; }
+  if(!txTypeValue){
+    alert("Chọn trước loại thao tác: Nhập / Xuất / Đổi date / Nhập từ kho / Xuất tới kho — rồi mới bấm Nhập nhiều mã.");
+    return;
+  }
+  _txBulkKind = txTypeValue;
+  _txBulkType = txBulkKindBase(_txBulkKind);
   let sel = document.getElementById("txBulkWh");
   sel.innerHTML = db.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join("");
   let cur = (document.getElementById("txWh") || {}).value;
   if(cur && db.warehouses.some(w => w.id === cur)) sel.value = cur;
+  txBulkFillPartner(((document.getElementById("txSwapWith") || {}).value || "").trim());
   _txBulkNew = {};   // hãng + ghi chú RIÊNG cho từng mã lạ
-  txBulkShowKb(true);
   let ta = document.getElementById("txBulkArea");
   ta.value = "";
   ta.readOnly = false;
   if(IS_COARSE_POINTER){ ta.setAttribute("inputmode", "none"); }   // điện thoại: ẩn bàn phím hệ thống nhưng vẫn có con trỏ, dán được
   txBulkBuildKb();
-  document.getElementById("txBulkModal").classList.add("active");
-  setTimeout(function(){ try{ ta.focus({ preventScroll: true }); }catch(e){} }, 60);
+  document.getElementById("txBulkSettings").style.display = "none";
   document.getElementById("txBulkRows").innerHTML = "";
   _txBulkDlKey = "";
   txBulkSetMode(_txBulkMode, true);
-  txBulkSetType((txTypeValue === "out" || txTypeValue === "send") ? "out" : "in");
+  txBulkSetKind(_txBulkKind, true);
+  document.getElementById("txBulkModal").classList.add("active");
+  if(_txBulkMode === 1) setTimeout(function(){ try{ ta.focus({ preventScroll: true }); }catch(e){} }, 60);
+  txBulkPreview();
 }
 
 /* ===== Cách 2: nhập từng ô (mã / SL / date) — ghi ngược vào ô text nên dùng chung phần xem trước + ghi ===== */
 function txBulkSetMode(m, silent){
   _txBulkMode = (m === 2) ? 2 : 1;
+  let _st = document.getElementById("txBulkSettings"); if(_st) _st.style.display = "none";
   try{ localStorage.setItem("txBulkMode", String(_txBulkMode)); }catch(e){}
   document.getElementById("txBulkM1").classList.toggle("on", _txBulkMode === 1);
   document.getElementById("txBulkM2").classList.toggle("on", _txBulkMode === 2);
@@ -8624,17 +8643,19 @@ function txBulkSetMode(m, silent){
   }
   if(!silent) txBulkPreview();
 }
-function txBulkRowHtml(c, q, d){
-  return `<div class="txr"><div class="txr-line">` +
-    `<input type="text" class="c" list="txBulkCodes" placeholder="MÃ" value="${escapeHtml(c || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">` +
-    `<input type="text" class="q" inputmode="numeric" pattern="[0-9]*" placeholder="SL" value="${escapeHtml(q || "")}" autocomplete="off" enterkeyhint="next">` +
-    `<input type="text" class="d" placeholder="Date" value="${escapeHtml(d || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">` +
-    `<button type="button" class="x" aria-label="Xoá dòng">✕</button></div>` +
-    `<div class="txr-info"></div></div>`;
+function txBulkRowHtml(c, q, d, d2){
+  let sw = _txBulkKind === "swap";
+  let cI = `<input type="text" class="c" list="txBulkCodes" placeholder="MÃ" value="${escapeHtml(c || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  let qI = `<input type="text" class="q" inputmode="numeric" pattern="[0-9]*" placeholder="SL" value="${escapeHtml(q || "")}" autocomplete="off" enterkeyhint="next">`;
+  let xB = `<button type="button" class="x" aria-label="Xoá dòng">✕</button>`;
+  let dI = `<input type="text" class="d" placeholder="${sw ? "Date đi" : "Date"}" value="${escapeHtml(d || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  if(!sw) return `<div class="txr"><div class="txr-line">${cI}${qI}${dI}${xB}</div><div class="txr-info"></div></div>`;
+  let d2I = `<input type="text" class="d2" placeholder="Date mới" value="${escapeHtml(d2 || "")}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next">`;
+  return `<div class="txr sw"><div class="txr-line">${cI}${qI}${xB}</div><div class="txr-line">${dI}${d2I}<span style="flex:0 0 28px;"></span></div><div class="txr-info"></div></div>`;
 }
-function txBulkAddRow(focus, c, q, d){
+function txBulkAddRow(focus, c, q, d, d2){
   let box = document.getElementById("txBulkRows");
-  box.insertAdjacentHTML("beforeend", txBulkRowHtml(c, q, d));
+  box.insertAdjacentHTML("beforeend", txBulkRowHtml(c, q, d, d2));
   if(focus){
     let inp = box.lastElementChild.querySelector("input.c");
     setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 20);
@@ -8644,30 +8665,44 @@ function txBulkAddRow(focus, c, q, d){
 /* ô text -> các dòng ô */
 function txBulkRowsFromText(){
   let box = document.getElementById("txBulkRows");
+  let sw = _txBulkKind === "swap";
   let lines = (document.getElementById("txBulkArea").value || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   let html = lines.map(line => {
-    let c, q = "", d = "";
+    let c, q = "", d = "", d2 = "";
     if(line.indexOf(",") >= 0){
       let parts = line.split(",");
-      c = parts[0].trim(); q = (parts[1] || "").trim(); d = parts.slice(2).join("/").trim();
+      c = parts[0].trim(); q = (parts[1] || "").trim();
+      if(sw){ d = (parts[2] || "").trim(); d2 = parts.slice(3).join("/").trim(); }
+      else d = parts.slice(2).join("/").trim();
     } else {
       let m = line.match(/^(.+?)\s+(\d+)(?:\s+(.*))?$/);
-      if(m){ c = m[1]; q = m[2]; d = (m[3] || "").trim(); } else { c = line; }
+      if(m){
+        c = m[1]; q = m[2];
+        let rest = (m[3] || "").trim();
+        if(sw){ let w = rest.split(/\s+/).filter(Boolean); d = w[0] || ""; d2 = w.slice(1).join("/"); }
+        else d = rest;
+      } else { c = line; }
     }
-    return txBulkRowHtml(c.trim().toUpperCase(), q, d.toUpperCase());
+    return txBulkRowHtml(c.trim().toUpperCase(), q, d.toUpperCase(), d2.toUpperCase());
   }).join("");
-  box.innerHTML = html || txBulkRowHtml("", "", "");
+  box.innerHTML = html || txBulkRowHtml("", "", "", "");
   txBulkRowsInfo();
 }
 /* các dòng ô -> ô text (nguồn dữ liệu chung) */
 function txBulkRowsSync(){
+  let sw = _txBulkKind === "swap";
   let lines = [];
+  let fix = v => String(v || "").trim().toUpperCase().replace(/\s*,\s*/g, "/");
   document.querySelectorAll("#txBulkRows .txr").forEach(r => {
     let c = r.querySelector("input.c").value.trim().toUpperCase();
     let q = r.querySelector("input.q").value.trim();
-    let d = r.querySelector("input.d").value.trim().toUpperCase().replace(/\s*,\s*/g, "/");
-    if(!c && !q && !d) return;
-    lines.push(c + ", " + q + (d ? ", " + d : ""));
+    let d = fix(r.querySelector("input.d").value);
+    let e = sw ? fix((r.querySelector("input.d2") || {}).value) : "";
+    if(!c && !q && !d && !e) return;
+    let line = c + ", " + q;
+    if(sw){ if(d || e) line += ", " + d + (e ? ", " + e : ""); }
+    else if(d) line += ", " + d;
+    lines.push(line);
   });
   document.getElementById("txBulkArea").value = lines.join("\n");
   txBulkPreview();
@@ -8676,6 +8711,8 @@ function txBulkRowsSync(){
 function txBulkRowsInfo(){
   if(_txBulkMode !== 2) return;
   let whId = document.getElementById("txBulkWh").value;
+  let kind = _txBulkKind;
+  let partner = txBulkPartnerName(), pw = partner ? findWhByName(partner) : null;
   let total = 0, codes = 0;
   document.querySelectorAll("#txBulkRows .txr").forEach(r => {
     let raw = r.querySelector("input.c").value.trim().toUpperCase();
@@ -8683,20 +8720,26 @@ function txBulkRowsInfo(){
     let info = r.querySelector(".txr-info");
     if(/^\d+$/.test(q)) total += parseInt(q, 10);
     if(raw) codes++;
-    if(!raw){ info.textContent = ""; info.className = "txr-info"; return; }
-    let code = normalizeCodeOrder(raw), key = codeKey(code);
+    if(!raw){ info.innerHTML = ""; info.className = "txr-info"; return; }
+    let key = codeKey(normalizeCodeOrder(raw));
     let it = db.items.find(i => i.whId === whId && codeKey(i.code) === key);
+    let lines = [];
     if(it){
       info.className = "txr-info";
-      info.textContent = "Hiện có " + (it.qty || 0) + " bình · date: " + ((it.dates || []).length ? summarizeDates(it.dates) : "(chưa có date nào)");
+      lines.push("Hiện có " + (it.qty || 0) + " bình · date: " + ((it.dates || []).length ? summarizeDates(it.dates) : "(chưa có date nào)"));
     } else {
       info.className = "txr-info " + (_txBulkType === "out" ? "bad" : "warn");
-      info.textContent = _txBulkType === "out" ? "Chưa có mã này trong kho" : "Mã mới — sẽ thêm vào kho";
+      lines.push(_txBulkType === "out" ? "Chưa có mã này trong kho" : "Mã mới — sẽ thêm vào kho");
     }
+    if(pw && (kind === "recv" || kind === "swap" || kind === "send")){
+      let pit = db.items.find(i => i.whId === pw.id && codeKey(i.code) === key);
+      lines.push("Kho " + pw.name + (pit ? " đang có " + (pit.qty || 0) + " bình · date: " + ((pit.dates || []).length ? summarizeDates(pit.dates) : "(chưa có date nào)")
+                                       : " chưa có mã này"));
+    }
+    info.innerHTML = lines.map(escapeHtml).join("<br>");
   });
   let tb = document.getElementById("txBulkTotal");
   if(tb) tb.textContent = "Tổng SL: " + total + (codes ? " bình · " + codes + " mã" : "");
-  /* gợi ý mã (datalist) theo kho + loại đang chọn */
   let dk = whId + "|" + _txBulkType + "|" + db.items.length;
   if(dk !== _txBulkDlKey){
     _txBulkDlKey = dk;
@@ -8726,6 +8769,7 @@ function txBulkRowsInfo(){
     let row = t.closest(".txr");
     if(t.classList.contains("c")) row.querySelector("input.q").focus();
     else if(t.classList.contains("q")) row.querySelector("input.d").focus();
+    else if(t.classList.contains("d") && row.querySelector("input.d2")) row.querySelector("input.d2").focus();
     else {
       let nx = row.nextElementSibling;
       if(nx) nx.querySelector("input.c").focus(); else txBulkAddRow(true);
@@ -8762,7 +8806,7 @@ function txBulkRenderKb(){
   document.getElementById("txBulkModeLbl").textContent = ({
     code: "Đang nhập: MÃ — gõ vài chữ đầu, chạm gợi ý bên dưới",
     qty:  "Đang nhập: SỐ LƯỢNG",
-    date: "Đang nhập: DATE — vd 1a/2b/1c · Bosch: 1x11F"
+    date: (_txBulkKind === "swap" ? "Đang nhập: DATE ĐI, rồi DATE MỚI (cách nhau dấu phẩy) — vd A, C" : "Đang nhập: DATE — vd 1a/2b/1c · Bosch: 1x11F")
   })[info.mode];
   txBulkRenderSuggest(info);
 }
@@ -8870,15 +8914,61 @@ function txBulkKey(k){
   if(ta.selectionStart >= ta.value.length - 1) ta.scrollTop = ta.scrollHeight;
   txBulkPreview();
 }
-function closeTxBulk(){ document.getElementById("txBulkModal").classList.remove("active"); }
-function txBulkSetType(t){
-  _txBulkType = (t === "out") ? "out" : "in";
-  let a = document.getElementById("txBulkInBtn"), b = document.getElementById("txBulkOutBtn");
-  a.classList.toggle("active", _txBulkType === "in");
-  b.classList.toggle("active", _txBulkType === "out");
-  a.textContent = (_txBulkType === "in" ? "☑" : "☐") + " Nhập";
-  b.textContent = (_txBulkType === "out" ? "☑" : "☐") + " Xuất";
+function closeTxBulk(){ document.getElementById("txBulkModal").classList.remove("active"); let st = document.getElementById("txBulkSettings"); if(st) st.style.display = "none"; }
+function txBulkKindBase(k){ return (k === "out" || k === "send" || k === "swap") ? "out" : "in"; }
+function txBulkNeedsPartner(){ return _txBulkKind === "send" || _txBulkKind === "recv" || _txBulkKind === "swap"; }
+function txBulkPartnerName(){
+  if(!txBulkNeedsPartner()) return "";
+  return (((document.getElementById("txBulkPartner") || {}).value) || "").trim();
+}
+function txBulkFillPartner(keep){
+  let wh = document.getElementById("txBulkWh").value;
+  let sel = document.getElementById("txBulkPartner");
+  let ph = _txBulkKind === "send" ? "— Chọn kho nhận —" : _txBulkKind === "recv" ? "— Chọn kho gửi —" : "— Chọn kho đối tác —";
+  sel.innerHTML = `<option value="">${ph}</option>` +
+    db.warehouses.filter(w => w.id !== wh).map(w => `<option value="${escapeHtml(w.name)}">${escapeHtml(w.name)}</option>`).join("");
+  if(keep && Array.prototype.some.call(sel.options, o => o.value === keep)) sel.value = keep;
+}
+function txBulkWhChanged(){
+  let keep = ((document.getElementById("txBulkPartner") || {}).value) || "";
+  txBulkFillPartner(keep);
   txBulkPreview();
+}
+function txBulkToggleSettings(){
+  let el = document.getElementById("txBulkSettings");
+  el.style.display = (el.style.display === "none") ? "" : "none";
+}
+function txBulkUpdateTitle(){
+  let el = document.getElementById("txBulkTitle");
+  if(!el) return;
+  let A = escapeHtml(whName(document.getElementById("txBulkWh").value) || "…");
+  let B = escapeHtml(txBulkPartnerName() || "…");
+  let k = _txBulkKind;
+  el.innerHTML =
+      k === "out"  ? `Xuất kho ${A}`
+    : k === "swap" ? `Đổi date kho ${A} với kho ${B}`
+    : k === "recv" ? `Kho ${A} nhập từ kho ${B}`
+    : k === "send" ? `Kho ${A} xuất đến kho ${B}`
+    : `Nhập kho ${A}`;
+  el.style.color = (k === "out" || k === "send") ? "var(--danger)" : (k === "swap" ? "#2a4a9c" : "var(--brand-dark)");
+}
+function txBulkSetKind(kind, silent){
+  _txBulkKind = (["in","out","swap","recv","send"].indexOf(kind) >= 0) ? kind : "in";
+  _txBulkType = txBulkKindBase(_txBulkKind);
+  let sw = _txBulkKind === "swap";
+  let ps = document.getElementById("txBulkPartner");
+  ps.style.display = txBulkNeedsPartner() ? "" : "none";
+  let h1 = document.getElementById("txBulkHint"), h2 = document.getElementById("txBulkRowsHint");
+  if(_txBulkHintDef === null) _txBulkHintDef = { a: h1.innerHTML, b: h2.innerHTML };
+  let swHint = `Mỗi dòng: <b>mã, SL, date đi, date mới</b>. Vd <code>DK, 3, A, C</code> = đưa đi 3 bình date A, nhận về 3 bình date C (SL không đổi). ` +
+    `Nhiều date: <code>DK, 4, 1a/3b, 2c/2d</code>. Date đi bỏ trống thì lấy bình cũ nhất; date mới bỏ trống vẫn ghi được nhưng mã bị đánh dấu thiếu date.`;
+  h1.innerHTML = sw ? swHint : _txBulkHintDef.a;
+  h2.innerHTML = sw ? swHint : _txBulkHintDef.b;
+  document.getElementById("txBulkArea").placeholder = sw ? "DK, 4, 1a/3b, C\nDF40AL, 2, A, B" : "DK, 4, 1a/2b/1c\nDF40AL, 3, A\n55B24L, 2, B/C";
+  let hd = document.getElementById("txBulkRowsHead");
+  if(hd) hd.style.display = sw ? "none" : "";
+  txBulkUpdateTitle();
+  if(!silent) txBulkPreview();
 }
 function txBulkLev(a, b){
   let m = a.length, n = b.length, d = [];
@@ -8919,13 +9009,20 @@ function txBulkParse(){
   (document.getElementById("txBulkArea").value || "").split(/\r?\n/).forEach(raw => {
     let line = raw.trim();
     if(!line) return;
-    let codeStr, qtyStr, dstr = "";
+    let codeStr, qtyStr, dstr = "", nstr = "";
+    let swp = _txBulkKind === "swap";
     if(line.indexOf(",") >= 0){
       let parts = line.split(",");
-      codeStr = parts[0].trim(); qtyStr = (parts[1] || "").trim(); dstr = parts.slice(2).join("/");
+      codeStr = parts[0].trim(); qtyStr = (parts[1] || "").trim();
+      if(swp){ dstr = (parts[2] || "").trim(); nstr = parts.slice(3).join("/"); }
+      else dstr = parts.slice(2).join("/");
     } else {
       let m = line.match(/^(.+?)\s+(\d+)(?:\s+(.*))?$/);
-      if(m){ codeStr = m[1]; qtyStr = m[2]; dstr = m[3] || ""; } else { codeStr = line; qtyStr = ""; }
+      if(m){
+        codeStr = m[1]; qtyStr = m[2];
+        if(swp){ let w = (m[3] || "").trim().split(/\s+/).filter(Boolean); dstr = w[0] || ""; nstr = w.slice(1).join("/"); }
+        else dstr = m[3] || "";
+      } else { codeStr = line; qtyStr = ""; }
     }
     let code = normalizeCodeOrder(codeStr.trim().toUpperCase());
     let r = { raw: line, code: code, qty: 0, dates: [] };
@@ -8942,6 +9039,16 @@ function txBulkParse(){
     if(bad){ r.err = `Date "${bad}" không hợp lệ (tối đa 4 chữ/số)`; return; }
     let odd = r.dates.find(d => d && dateOrdinal(d) === null);
     if(odd) r.warn = `date lạ "${odd}" (ngoài A–M, 1–12), vẫn ghi`;
+    if(swp){
+      let nd = txBulkDates(nstr, qty, txBulkIsBosch(code));
+      if(nd.err){ r.err = "Date mới: " + nd.err; return; }
+      r.newDates = nd.dates;
+      let bad2 = r.newDates.find(d => d && !/^[A-Z0-9]{1,4}$/.test(d));
+      if(bad2){ r.err = `Date mới "${bad2}" không hợp lệ (tối đa 4 chữ/số)`; return; }
+      let odd2 = r.newDates.find(d => d && dateOrdinal(d) === null);
+      if(odd2 && !r.warn) r.warn = `date lạ "${odd2}" (ngoài A–M, 1–12), vẫn ghi`;
+      if(r.newDates.some(d => !d)) r.warn = (r.warn ? r.warn + " · " : "") + "date mới còn trống — mã sẽ bị đánh dấu thiếu date";
+    }
   });
   return out;
 }
@@ -8969,12 +9076,36 @@ function txBulkPick(dates, req, blocked){
 /* Soi trước từng dòng (không ghi gì): trả về rows kèm err / warn / note */
 function txBulkAnalyze(){
   let whId = document.getElementById("txBulkWh").value;
-  let type = _txBulkType;
+  let kind = _txBulkKind, type = _txBulkType;
+  let partner = txBulkPartnerName(), pw = partner ? findWhByName(partner) : null;
   let rows = txBulkParse();
-  let sim = {};
+  let sim = {}, psim = {}, dupSeen = {};
+  let nowTs = txTimestamp();
   rows.forEach(r => {
     if(r.err) return;
     let key = codeKey(r.code);
+    /* Kho đối tác (Nhập từ kho / Đổi date): họ phải đang có đúng date mình lấy về */
+    if(pw && (kind === "recv" || kind === "swap")){
+      let ps = psim[key];
+      if(!ps){
+        let pit = db.items.find(i => i.whId === pw.id && codeKey(i.code) === key) || null;
+        ps = psim[key] = { item: pit, dates: pit ? (pit.dates || []).slice() : [] };
+      }
+      if(!ps.item){
+        r.pwarn = `kho ${pw.name} chưa có mã này trong sổ`;
+      } else {
+        if(kind === "recv") r.dates = alignBhdmDates({ dates: ps.dates }, r.dates);
+        let want = (kind === "swap") ? r.newDates : r.dates;
+        let miss = missingPartnerDates({ dates: ps.dates }, want);
+        if(miss.length) r.pwarn = `kho ${pw.name} không có date ${miss.join(", ")} (đang có: ${summarizeDates(ps.dates)})`;
+        want.forEach(d => {
+          let k = String(d || "").trim().toUpperCase();
+          if(!k) return;
+          let i = ps.dates.findIndex(x => String(x || "").trim().toUpperCase() === k);
+          if(i >= 0) ps.dates.splice(i, 1);
+        });
+      }
+    }
     let s = sim[key];
     if(!s){
       let it = db.items.find(i => i.whId === whId && codeKey(i.code) === key);
@@ -9003,7 +9134,7 @@ function txBulkAnalyze(){
         if(best && bd <= 2) r.err += ` · có phải ${best}?`;
         return;
       }
-      if(s.qty < r.qty){ r.err = `Không đủ để xuất — chỉ còn ${s.qty}`; return; }
+      if(s.qty < r.qty){ r.err = `Không đủ để ${kind === "swap" ? "đổi date" : "xuất"} — chỉ còn ${s.qty}`; return; }
       /* date "cộng tạm" (kho khác đã lấy) bị khoá: nhắm đúng date đó hoặc không còn đủ bình thật -> báo lỗi */
       let sv = { dates: s.dates, recon: s.item ? s.item.recon : [] };
       let vbIdx = virtBlockedIdx(sv), vbm = virtBlockedMap(sv);
@@ -9019,45 +9150,63 @@ function txBulkAnalyze(){
       let rm = new Set(pk.removeIdx);
       s.dates = s.dates.filter((d, i) => !rm.has(i));
       s.qty -= r.qty;
+      if(kind === "swap"){ s.dates = s.dates.concat(r.newDates); s.qty += r.qty; }   // đổi date: SL giữ nguyên
+    }
+    /* Chuyển kho: chuyến này hôm nay đã có ai ghi (hộ) chưa? */
+    if((kind === "recv" || kind === "send") && !dupSeen[key]){
+      dupSeen[key] = 1;
+      let dup = recentDupTxs(whId, partner, r.code, type, nowTs);
+      if(dup.length) r.dupWarn = "hôm nay mã này đã có chuyến chuyển kho (nghi ghi trùng)";
     }
   });
-  return { whId: whId, type: type, rows: rows };
+  return { whId: whId, type: type, kind: kind, partner: partner, rows: rows };
 }
 function txBulkPreview(){
   let box = document.getElementById("txBulkPreview");
   if(!box) return;
+  txBulkUpdateTitle();
   let a = txBulkAnalyze();
+  let kind = a.kind, pn = a.partner || "?";
   let brandOpts = getAllBrands();
-  let word = a.type === "in" ? "nhập" : "xuất";
+  let word = ({ "in": "nhập", out: "xuất", swap: "đổi date", recv: "nhập", send: "xuất" })[kind];
+  let verb = ({ "in": "nhập", out: "xuất", swap: "đổi date", recv: "nhập từ kho " + pn, send: "xuất tới kho " + pn })[kind];
   let errs = a.rows.filter(r => r.err).length;
-  let html = a.rows.map(r => {
+  let head = "";
+  if(txBulkNeedsPartner() && !a.partner){
+    head = `<div style="color:#b26a00;">⚠ Chưa chọn kho ${kind === "send" ? "nhận" : kind === "recv" ? "gửi" : "đối tác"} — vẫn ghi được nhưng sẽ nằm ở mục CHƯA KHỚP khi đối chiếu.</div>`;
+  }
+  let html = head + a.rows.map(r => {
     let dtxt = r.dates && r.dates.length ? summarizeDates(r.dates) : "";
     if(r.err) return `<div style="color:var(--danger);">✗ ${escapeHtml(r.code)} — ${escapeHtml(r.err)}</div>`;
+    let extra = [r.warn, r.pwarn, r.dupWarn].filter(Boolean);
     if(r.isNew){
       let nk = codeKey(r.code), no = _txBulkNew[nk] || { brand: "", note: "" };
       let opts = `<option value="">Hãng *</option>` + brandOpts.map(b =>
         `<option value="${escapeHtml(b)}"${b === no.brand ? " selected" : ""}>${escapeHtml(getBrandLabel(b))}</option>`).join("");
       return `<div style="color:#b26a00;">⚠ ${escapeHtml(r.code)} — mã lạ, sẽ thêm mới` +
-        `${r.hint ? " · gợi ý: " + escapeHtml(r.hint) : ""} · nhập ${r.qty}, date ${escapeHtml(dtxt)}` +
+        `${r.hint ? " · gợi ý: " + escapeHtml(r.hint) : ""} · ${escapeHtml(verb)} ${r.qty}, date ${escapeHtml(dtxt)}` +
+        `${r.pwarn ? " · ⚠ " + escapeHtml(r.pwarn) : ""}${r.dupWarn ? " · ⚠ " + escapeHtml(r.dupWarn) : ""}` +
         `<div style="display:flex;gap:6px;margin:3px 0 6px;">` +
         `<select data-key="${escapeHtml(nk)}" data-f="brand" onchange="txBulkNewSet(this)" style="flex:0 0 42%;min-width:0;${no.brand ? "" : "border-color:#d33;"}">${opts}</select>` +
         `<input type="text" class="txbk-note" data-key="${escapeHtml(nk)}" data-f="note" value="${escapeHtml(no.note)}" placeholder="Ghi chú (không bắt buộc)" ` +
         `oninput="txBulkNewSet(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur();}" autocomplete="off" style="flex:1;min-width:0;"></div></div>`;
     }
-    if(r.warn) return `<div style="color:#b26a00;">⚠ ${escapeHtml(r.code)} — ${word} ${r.qty} · ${escapeHtml(r.warn)}</div>`;
-    return `<div style="color:var(--brand-dark);">✓ ${escapeHtml(r.code)} — ${word} ${r.qty}, date ${escapeHtml(a.type === "out" ? summarizeDates(r.removed || r.dates) : dtxt)}</div>`;
+    let main = (kind === "swap")
+      ? `đổi ${r.qty}: ${summarizeDates(r.removed || [])} → ${summarizeDates(r.newDates || [])}`
+      : `${verb} ${r.qty}, date ${a.type === "out" ? summarizeDates(r.removed || r.dates) : dtxt}`;
+    if(extra.length) return `<div style="color:#b26a00;">⚠ ${escapeHtml(r.code)} — ${escapeHtml(main)} · ${extra.map(escapeHtml).join(" · ")}</div>`;
+    return `<div style="color:var(--brand-dark);">✓ ${escapeHtml(r.code)} — ${escapeHtml(main)}</div>`;
   }).join("");
   box.innerHTML = html || `<span style="color:var(--muted);">Gõ các dòng ở trên, bên dưới sẽ hiện bản xem trước.</span>`;
   let btn = document.getElementById("txBulkGo");
-  let ok = a.rows.length - errs;
   let _sumB = a.rows.reduce((t, r) => t + (r.err ? 0 : (r.qty || 0)), 0);
   btn.textContent = errs ? `Sửa ${errs} dòng lỗi` : (a.rows.length ? `Ghi ${word} ${_sumB} bình (${a.rows.length} mã)` : "Ghi");
   txBulkRowsInfo();
   txBulkRenderKb();
 }
-function txBulkCommit(){
+function txBulkCommit(skipWarn){
   let a = txBulkAnalyze();
-  let whId = a.whId;
+  let whId = a.whId, kind = a.kind, partner = a.partner;
   if(!whId){ alert("Vui lòng chọn kho!"); return; }
   if(!guardWh(whId, "ghi nhập/xuất")) return;
   if(a.rows.length === 0){ alert("Chưa có dòng nào để ghi!"); return; }
@@ -9070,11 +9219,26 @@ function txBulkCommit(){
       return;
     }
   }
+  /* Kho đối tác thiếu mã / thiếu date, chưa chọn kho, nghi ghi trùng: hỏi lại 1 lần giống ghi tay, vẫn cho ghi */
+  if(!skipWarn){
+    let w = [];
+    if(txBulkNeedsPartner() && !partner) w.push(`• Chưa chọn kho ${kind === "send" ? "nhận" : kind === "recv" ? "gửi" : "đối tác"} — lần này sẽ nằm ở mục CHƯA KHỚP khi đối chiếu.`);
+    a.rows.forEach(r => {
+      if(r.pwarn) w.push(`• ${r.code}: ${r.pwarn}`);
+      if(r.dupWarn) w.push(`• ${r.code}: ${r.dupWarn}`);
+      if(kind === "swap" && r.newDates && r.newDates.some(d => !d)) w.push(`• ${r.code}: còn ô date mới để trống — mã sẽ bị đánh dấu thiếu date.`);
+    });
+    if(w.length){
+      askConfirm("⚠️ Cần kiểm tra trước khi ghi:\n" + w.join("\n") + "\n\nVẫn ghi?", function(){ txBulkCommit(true); }, "Vẫn ghi");
+      return;
+    }
+  }
   // Giờ ghi lệch nhau 1ms theo đúng thứ tự dòng: ngày cũ (ghi bù) chỉ có độ chính xác tới giây nên
   // nếu để trùng giờ thì lịch sử sắp xếp lại lung tung, không còn theo thứ tự đã dán
   let baseTs = Date.parse(txTimestamp()), seq = 0;
   let tsN = function(){ return new Date(baseTs + (seq++)).toISOString(); };
   let nTx = 0, nNew = 0, nBinh = 0;
+  let msgs = [];
   a.rows.forEach(r => {
     let key = codeKey(r.code);
     let item = db.items.find(i => i.whId === whId && codeKey(i.code) === key);
@@ -9094,8 +9258,31 @@ function txBulkCommit(){
       sortItemDates(item);
       item.qty = (item.qty || 0) + r.qty;
       item.zeroSince = null;
-      db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "in", qty: r.qty, dates: r.dates.slice(), ts: tsN() });
+      let inTx = { id: uid(), whId: whId, code: item.code, type: "in", qty: r.qty, dates: r.dates.slice(), ts: tsN() };
+      if(kind === "recv" && partner){ inTx.transferFrom = partner; inTx.transferFromName = partner; }
+      db.transactions.push(inTx);
       syncPendingDates(item);
+      if(kind === "recv" && partner){
+        msgs.push(autoPartner("recv", { whId: whId, partner: partner, code: item.code, brand: item.brand,
+          qty: r.qty, dates: r.dates.slice(), ts: inTx.ts, pair: inTx.id }));
+        inTx.autoPair = inTx.id;
+      }
+      nTx++; nBinh += r.qty;
+    } else if(kind === "swap"){
+      if(!item || (item.qty || 0) < r.qty) return;
+      let pk = txBulkPick(item.dates || [], r.dates, virtBlockedIdx(item));
+      let rm = new Set(pk.removeIdx);
+      let clean = (r.newDates || []).map(d => String(d || "").trim().toUpperCase());
+      item.dates = (item.dates || []).filter((d, i) => !rm.has(i)).concat(clean);   // SL giữ nguyên
+      if(item.qty > 0) item.zeroSince = null;
+      syncPendingDates(item);
+      let ts = tsN(), pair = uid();
+      db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "out", qty: r.qty, dates: pk.removed, ts: ts, swap: true, swapPair: pair, swapWith: partner, autoPair: partner ? pair : undefined });
+      db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "in",  qty: r.qty, dates: clean,       ts: ts, swap: true, swapPair: pair, swapWith: partner, autoPair: partner ? pair : undefined });
+      if(partner){
+        msgs.push(autoPartner("swap", { whId: whId, partner: partner, code: item.code, brand: item.brand, qty: r.qty,
+          oldDates: (pk.removed || []).slice(), newDates: clean.slice(), ts: ts, pair: pair }));
+      }
       nTx++; nBinh += r.qty;
     } else {
       if(!item || (item.qty || 0) < r.qty) return;
@@ -9105,13 +9292,25 @@ function txBulkCommit(){
       item.qty -= r.qty;
       if(item.qty === 0){ item.zeroSince = new Date().toISOString(); item.dates = []; }
       syncPendingDates(item);
-      db.transactions.push({ id: uid(), whId: whId, code: item.code, type: "out", qty: r.qty, dates: pk.removed, ts: tsN() });
+      let tx = { id: uid(), whId: whId, code: item.code, type: "out", qty: r.qty, dates: pk.removed, ts: tsN() };
+      if(kind === "send" && partner){ tx.transferTo = partner; tx.transferToName = partner; }
+      db.transactions.push(tx);
+      if(kind === "send" && partner){
+        msgs.push(autoPartner("send", { whId: whId, partner: partner, code: item.code, brand: item.brand,
+          qty: r.qty, dates: (pk.removed || []).slice(), ts: tx.ts, pair: tx.id }));
+        tx.autoPair = tx.id;
+      }
       nTx++; nBinh += r.qty;
     }
   });
   closeTxBulk();
   finishTransaction(whId);
-  alert(`✅ Đã ${a.type === "in" ? "nhập" : "xuất"} ${nBinh} bình (${nTx} mã)` + (nNew ? `, trong đó ${nNew} mã mới` : "") + ".");
+  let doneWord = ({ "in": "nhập", out: "xuất", swap: "đổi date", recv: "nhập từ kho " + partner, send: "xuất tới kho " + partner })[kind];
+  let okN = msgs.filter(m => m && m.indexOf("✅") === 0).length;
+  let warns = msgs.filter(m => m && (m.indexOf("⚠️") >= 0 || m.indexOf("ℹ️") >= 0)).map(m => m.replace(/^✅[^.]*\.\s*/, ""));
+  alert(`✅ Đã ${doneWord} ${nBinh} bình (${nTx} mã)` + (nNew ? `, trong đó ${nNew} mã mới` : "") + "." +
+        (okN ? `\nĐã ghi luôn phần của kho ${partner} — bên đó không cần nhập lại.` : "") +
+        (warns.length ? "\n\n" + warns.join("\n") : ""));
 }
 
 function bulkAddItems(){
