@@ -4960,7 +4960,7 @@ function updateSwapNewDateWarn(){
         pmsgs.push(`⚠️ Kho <b>${escapeHtml(w.name)}</b> chưa có mã này trong sổ — vẫn ghi được, bên đó sẽ có dòng <b>Cần đối chiếu</b>.`);
       } else {
         pmsgs.push(`<span style="color:var(--brand-dark);">📋 Kho <b>${escapeHtml(w.name)}</b> đang có: ${escapeHtml(summarizeDates(src.dates))} (SL ${src.qty || 0}).</span>`);
-        let want = isSwapT ? txNewTypedDates() : txTypedDates();
+        let want = isSwapT ? txNewTypedDates() : alignBhdmDates(src, txTypedDates());
         let miss = missingPartnerDates(src, want);
         if(miss.length) pmsgs.push(
           isSwapT
@@ -5412,6 +5412,10 @@ function processTransaction(){
       let el = document.getElementById("txDate-" + i);
       dates.push(el ? el.value.trim().toUpperCase() : "");
     }
+    if(txTypeValue === "recv" && recvPartner()){
+      let _srcBh = partnerSrcItem(recvPartner(), code);
+      if(_srcBh) dates = alignBhdmDates(_srcBh, dates);
+    }
     /* NHẬP TỪ KHO: kho nguồn không có date đang gõ -> hỏi lại trước khi ghi.
        Thường là bên đó chưa nhập bổ sung lô mới, nên vẫn cho ghi tiếp. */
     if(txTypeValue === "recv" && recvPartner() && !_oddWarned){
@@ -5621,6 +5625,23 @@ function partnerSrcItem(partnerName, code){
   return db.items.find(i => i.whId === w.id && codeKey(i.code) === key) || null;
 }
 /* Những date đang gõ mà kho nguồn KHÔNG có đủ (tính cả số lượng trùng) */
+/* Kho nguồn có date BHĐM (lưu "E*") mà người dùng gõ "E" (bàn phím date không có dấu *):
+   nếu kho nguồn KHÔNG còn bình E thường nào thì coi như đang lấy bình E* (BHĐM) -> gắn lại dấu * cho khớp,
+   để date đi theo bình sang kho nhận như quy ước BHĐM. */
+function alignBhdmDates(srcItem, dates){
+  let left = ((srcItem && srcItem.dates) || []).map(x => String(x || "").trim().toUpperCase());
+  return (dates || []).map(d => {
+    let k = String(d || "").trim().toUpperCase();
+    if(!k) return d;
+    let i = left.indexOf(k);
+    if(i >= 0){ left.splice(i, 1); return d; }
+    if(!isBhdm(k)){
+      let j = left.indexOf(k + BH_MARK);
+      if(j >= 0){ left.splice(j, 1); return k + BH_MARK; }
+    }
+    return d;
+  });
+}
 function missingPartnerDates(srcItem, dates){
   let left = ((srcItem && srcItem.dates) || []).map(x => String(x || "").trim().toUpperCase());
   let miss = [];
