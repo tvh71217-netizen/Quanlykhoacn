@@ -480,14 +480,14 @@
 #kbPad .kb-cnt.kb-bh{background:#e3f0fb;border-color:#2b6cb0;color:#1f5a9a;margin-left:auto;}
 body.kb-open{padding-bottom:340px;}
 #txBulkModal{padding:0;}
-#txBulkModal .modal-box{width:100%;max-width:100%;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;border-radius:0;padding:10px 10px calc(8px + env(safe-area-inset-bottom));}
+#txBulkModal .modal-box{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0;padding:10px 10px calc(8px + env(safe-area-inset-bottom));}
 #txBulkModal textarea{height:84px !important;}
 #txBulkSugRow{flex:0 0 auto;margin-top:4px;}
 #askModal{z-index:130;}
-body.kb-open #txBulkModal{align-items:flex-start;}
-body.kb-open #txBulkModal .modal-box{height:calc(100dvh - 340px);max-height:calc(100dvh - 340px);}
-.txr-sug{display:flex;gap:6px;overflow-x:auto;margin:4px 0 2px;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
-.txr-sug button{flex:0 0 auto;padding:7px 12px;border:1px solid #bcd3f5;border-radius:16px;background:#eaf2ff;font-size:15px;font-weight:700;font-family:inherit;color:#111;cursor:pointer;white-space:nowrap;}
+#txBulkModal.fit{align-items:flex-start;bottom:auto;}
+body.kb-open #txBulkModal .modal-box{padding-bottom:8px;}
+#txBulkSugBar{position:fixed;left:0;right:0;bottom:0;z-index:100000;display:none;gap:8px;overflow-x:auto;padding:8px 10px;background:#eceef2;border-top:1px solid #cfd3da;-webkit-overflow-scrolling:touch;}
+#txBulkSugBar button{flex:0 0 auto;padding:7px 12px;border:1px solid #bcd3f5;border-radius:16px;background:#eaf2ff;font-size:15px;font-weight:700;font-family:inherit;color:#111;cursor:pointer;white-space:nowrap;}
 .txb-head{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 8px;flex:0 0 auto;}
 .txb-title{flex:1 1 auto;min-width:0;font-weight:700;font-size:17px;line-height:1.3;word-break:break-word;}
 .txb-gear{flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:20px;cursor:pointer;}
@@ -1201,13 +1201,13 @@ body.kb-open{padding-bottom:340px;}
         <select id="txBulkWh" style="flex:0 0 auto;width:100%;min-width:0;" onchange="txBulkWhChanged()"></select>
         <select id="txBulkPartner" style="flex:0 0 auto;width:100%;min-width:0;display:none;" onchange="txBulkPreview()"></select>
       </div>
+      <div style="margin:2px 0 6px;"><span class="guide-link" data-guide="txBulkHint" onclick="toggleGuide('txBulkHint', this)">📖 Hướng dẫn sử dụng</span></div>
+      <div class="guide-box" id="txBulkHint">Mỗi dòng: <b>mã, SL, date</b>. Cùng mã khác date: <code>DK, 4, 1a/2b/1c</code> = 1 bình A, 2 bình B, 1 bình C (cộng lại phải bằng SL). Một date chung cho cả dòng: <code>DF40AL, 3, A</code>. Viết số bình bằng x cũng được (<code>1xA/2xB</code>). <b>Bosch</b> phải dùng x: <code>BO 55B19L, 1, 1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</div>
       <div id="txBulkTextWrap">
       <textarea id="txBulkArea" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="height:96px;" placeholder="DK, 4, 1a/2b/1c&#10;DF40AL, 3, A&#10;55B24L, 2, B/C" oninput="txBulkPreview()"></textarea>
-      <p id="txBulkHint" style="font-size:12px;color:var(--muted);margin:4px 0 6px;">Mỗi dòng: <b>mã, SL, date</b>. Cùng mã khác date: <code>DK, 4, 1a/2b/1c</code> = 1 bình A, 2 bình B, 1 bình C (cộng lại phải bằng SL). Một date chung cho cả dòng: <code>DF40AL, 3, A</code>. Viết số bình bằng x cũng được (<code>1xA/2xB</code>). <b>Bosch</b> phải dùng x: <code>BO 55B19L, 1, 1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
-      </div>
+            </div>
       <div id="txBulkRowsWrap" style="display:none;">
-        <p id="txBulkRowsHint" style="font-size:12px;color:var(--muted);margin:0 0 6px;">Date: <code>A</code> = chung cả dòng · <code>1a/2b/1c</code> = chia theo bình · Bosch: <code>1x11F</code>. Date bỏ trống được; Xuất bỏ trống thì lấy bình cũ nhất.</p>
-        <div class="txr-head" id="txBulkRowsHead"><span class="c">Mã</span><span class="q">SL</span><span class="d">Date</span><span class="x"></span></div>
+                <div class="txr-head" id="txBulkRowsHead"><span class="c">Mã</span><span class="q">SL</span><span class="d">Date</span><span class="x"></span></div>
         <div id="txBulkRows"></div>
         <button type="button" class="txr-add" onclick="txBulkAddRow(true)">+ Thêm dòng</button>
         <datalist id="txBulkCodes"></datalist>
@@ -8623,6 +8623,7 @@ function openTxBulk(){
   txBulkSetMode(_txBulkMode, true);
   txBulkSetKind(_txBulkKind, true);
   document.getElementById("txBulkModal").classList.add("active");
+  txBulkFitSoon();
   if(_txBulkMode === 1) setTimeout(function(){ try{ ta.focus({ preventScroll: true }); }catch(e){} }, 60);
   txBulkPreview();
 }
@@ -8766,24 +8767,93 @@ function txBulkSugList(typed){
   });
   return pre.concat(inc).slice(0, 12).map(i => i.code);
 }
+/* Khung nhập nhiều mã luôn vừa khít phần màn hình đang thấy (trên bàn phím hệ thống / bàn phím riêng),
+   tính MỘT lần cho cả hai loại bàn phím -> đổi bàn phím không còn bị giật, nhảy màn hình. */
+function txBulkFit(){
+  let m = document.getElementById("txBulkModal");
+  if(!m || !m.classList.contains("active")) return;
+  let vv = window.visualViewport;
+  let h = vv ? vv.height : window.innerHeight;
+  let top = vv ? vv.offsetTop : 0;
+  let pad = document.getElementById("kbPad");
+  let padH = (document.body.classList.contains("kb-open") && pad) ? (pad.offsetHeight || 340) : 0;
+  m.classList.add("fit");
+  m.style.top = top + "px";
+  m.style.height = Math.max(240, h - padH) + "px";
+  txBulkSugPlace();
+}
+function txBulkFitSoon(){
+  txBulkFit();
+  setTimeout(txBulkFit, 60);
+  setTimeout(txBulkFit, 250);
+}
+function txBulkFitOff(){
+  let m = document.getElementById("txBulkModal");
+  if(!m) return;
+  m.classList.remove("fit"); m.style.top = ""; m.style.height = "";
+}
+(function(){
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize", txBulkFit);
+    window.visualViewport.addEventListener("scroll", txBulkFit);
+  }
+  window.addEventListener("resize", txBulkFit);
+  document.addEventListener("focusin", function(e){ if(e.target && e.target.closest && e.target.closest("#txBulkModal")) txBulkFitSoon(); });
+  document.addEventListener("focusout", function(e){ if(e.target && e.target.closest && e.target.closest("#txBulkModal")) txBulkFitSoon(); });
+  try{ new MutationObserver(txBulkFitSoon).observe(document.body, { attributes: true, attributeFilter: ["class"] }); }catch(e){}
+})();
+var _txBulkSugRowEl = null;
+function txBulkSugBar(){
+  let bar = document.getElementById("txBulkSugBar");
+  if(!bar){
+    bar = document.createElement("div");
+    bar.id = "txBulkSugBar";
+    document.body.appendChild(bar);
+    let press = function(ev){
+      let btn = ev.target && ev.target.closest ? ev.target.closest("button[data-code]") : null;
+      if(!btn) return;
+      ev.preventDefault();
+      if(_txBulkSugRowEl && _txBulkSugRowEl.isConnected) txBulkSugPick(_txBulkSugRowEl, btn.getAttribute("data-code"));
+    };
+    if(window.PointerEvent) bar.addEventListener("pointerdown", press);
+    else { bar.addEventListener("touchstart", press, { passive: false }); bar.addEventListener("mousedown", press); }
+    if(window.visualViewport){
+      window.visualViewport.addEventListener("resize", txBulkSugPlace);
+      window.visualViewport.addEventListener("scroll", txBulkSugPlace);
+    }
+  }
+  return bar;
+}
+/* Đặt thanh gợi ý ngay trên bàn phím hệ thống (theo khung nhìn thật đang thấy) */
+function txBulkSugPlace(){
+  let bar = document.getElementById("txBulkSugBar");
+  if(!bar || bar.style.display === "none") return;
+  let vv = window.visualViewport;
+  let bottom = vv ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
+  bar.style.bottom = bottom + "px";
+}
+function txBulkSugHide(){
+  let bar = document.getElementById("txBulkSugBar");
+  if(bar){ bar.style.display = "none"; bar.innerHTML = ""; }
+  _txBulkSugRowEl = null;
+}
 function txBulkSugRender(inp){
   let row = inp.closest(".txr");
   if(!row) return;
   let list = txBulkSugList(inp.value);
-  let strip = row.querySelector(".txr-sug");
   let exact = list.length === 1 && codeKey(list[0]) === codeKey(inp.value.trim().toUpperCase());
-  if(!list.length || exact){ if(strip) strip.remove(); return; }
-  if(!strip){
-    strip = document.createElement("div");
-    strip.className = "txr-sug";
-    row.querySelector(".txr-line").insertAdjacentElement("afterend", strip);
-  }
-  strip.innerHTML = list.map(c => `<button type="button" data-code="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+  if(!list.length || exact){ txBulkSugHide(); return; }
+  let bar = txBulkSugBar();
+  _txBulkSugRowEl = row;
+  bar.innerHTML = list.map(c => `<button type="button" data-code="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("");
+  bar.scrollLeft = 0;
+  bar.style.display = "flex";
+  txBulkSugPlace();
 }
 function txBulkSugPick(row, code){
   let inp = row.querySelector("input.c");
   inp.value = code;
-  let strip = row.querySelector(".txr-sug"); if(strip) strip.remove();
+  txBulkSugHide();
   txBulkRowsSync();
   row.querySelector("input.q").focus();
 }
@@ -8801,21 +8871,9 @@ function txBulkSugPick(row, code){
     if(!(ev.target && ev.target.classList && ev.target.classList.contains("c"))) return;
     setTimeout(function(){
       let a = document.activeElement;
-      box.querySelectorAll(".txr-sug").forEach(st => {
-        let r = st.closest(".txr");
-        if(!a || !r || !r.contains(a) || !a.classList.contains("c")) st.remove();
-      });
+      if(!a || !a.classList || !a.classList.contains("c") || !box.contains(a)) txBulkSugHide();
     }, 150);
   });
-  /* chạm chip: xử lý ngay lúc chạm (preventDefault giữ nguyên con trỏ, giống bàn phím riêng) */
-  function sugPress(ev){
-    let b = ev.target && ev.target.closest ? ev.target.closest(".txr-sug button") : null;
-    if(!b) return;
-    ev.preventDefault();
-    txBulkSugPick(b.closest(".txr"), b.getAttribute("data-code"));
-  }
-  if(window.PointerEvent) box.addEventListener("pointerdown", sugPress);
-  else { box.addEventListener("touchstart", sugPress, { passive: false }); box.addEventListener("mousedown", sugPress); }
   box.addEventListener("change", txBulkRowsSync);   // chọn gợi ý từ datalist
   box.addEventListener("click", function(ev){
     let x = ev.target.closest("button.x");
@@ -8837,7 +8895,7 @@ function txBulkSugPick(row, code){
         let typedK = codeKey(t.value.trim().toUpperCase());
         if(list.length && typedK && !list.some(c => codeKey(c) === typedK)){ txBulkSugPick(row, list[0]); return; }
       }
-      let st = row.querySelector(".txr-sug"); if(st) st.remove();
+      txBulkSugHide();
       row.querySelector("input.q").focus();
     }
     else if(t.classList.contains("q")) row.querySelector("input.d").focus();
@@ -8986,7 +9044,7 @@ function txBulkKey(k){
   if(ta.selectionStart >= ta.value.length - 1) ta.scrollTop = ta.scrollHeight;
   txBulkPreview();
 }
-function closeTxBulk(){ document.getElementById("txBulkModal").classList.remove("active"); let st = document.getElementById("txBulkSettings"); if(st) st.style.display = "none"; }
+function closeTxBulk(){ try{ txBulkSugHide(); }catch(e){} try{ txBulkFitOff(); }catch(e){} document.getElementById("txBulkModal").classList.remove("active"); let st = document.getElementById("txBulkSettings"); if(st) st.style.display = "none"; }
 function txBulkKindBase(k){ return (k === "out" || k === "send" || k === "swap") ? "out" : "in"; }
 function txBulkNeedsPartner(){ return _txBulkKind === "send" || _txBulkKind === "recv" || _txBulkKind === "swap"; }
 function txBulkPartnerName(){
@@ -9030,12 +9088,11 @@ function txBulkSetKind(kind, silent){
   let sw = _txBulkKind === "swap";
   let ps = document.getElementById("txBulkPartner");
   ps.style.display = txBulkNeedsPartner() ? "" : "none";
-  let h1 = document.getElementById("txBulkHint"), h2 = document.getElementById("txBulkRowsHint");
-  if(_txBulkHintDef === null) _txBulkHintDef = { a: h1.innerHTML, b: h2.innerHTML };
+  let h1 = document.getElementById("txBulkHint");
+  if(_txBulkHintDef === null) _txBulkHintDef = { a: h1.innerHTML };
   let swHint = `Mỗi dòng: <b>mã, SL, date đi, date mới</b>. Vd <code>DK, 3, A, C</code> = đưa đi 3 bình date A, nhận về 3 bình date C (SL không đổi). ` +
     `Nhiều date: <code>DK, 4, 1a/3b, 2c/2d</code>. Date đi bỏ trống thì lấy bình cũ nhất; date mới bỏ trống vẫn ghi được nhưng mã bị đánh dấu thiếu date.`;
   h1.innerHTML = sw ? swHint : _txBulkHintDef.a;
-  h2.innerHTML = sw ? swHint : _txBulkHintDef.b;
   document.getElementById("txBulkArea").placeholder = sw ? "DK, 4, 1a/3b, C\nDF40AL, 2, A, B" : "DK, 4, 1a/2b/1c\nDF40AL, 3, A\n55B24L, 2, B/C";
   let hd = document.getElementById("txBulkRowsHead");
   if(hd) hd.style.display = sw ? "none" : "";
