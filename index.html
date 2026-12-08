@@ -12358,13 +12358,13 @@ else window.addEventListener("load", cloudInit);
 })();
 </script>
 <!-- ===== Hộp báo giá (tab Tra cứu) ===== -->
-<div class="modal-overlay" id="lkImgModal" onclick="if(event.target===this)lkImgClose()">
-  <div class="modal-box wide" style="text-align:center;">
+<div class="modal-overlay" id="lkImgModal" style="padding:6px;" onclick="if(event.target===this)lkImgClose()">
+  <div class="modal-box wide" style="text-align:center;width:100%;max-width:100%;padding:12px;box-sizing:border-box;">
     <p id="lkImgCap" style="font-weight:bold;margin:0 0 8px;"></p>
-    <div style="display:flex;align-items:center;gap:8px;justify-content:center;">
-      <button class="ghost" id="lkImgPrev" onclick="lkViewStep(-1)">‹</button>
-      <img id="lkImgBig" src="" alt="" style="max-width:100%;max-height:65vh;">
-      <button class="ghost" id="lkImgNext" onclick="lkViewStep(1)">›</button>
+    <div style="position:relative;display:flex;justify-content:center;">
+      <img id="lkImgBig" src="" alt="" style="display:block;width:100%;max-height:65vh;object-fit:contain;">
+      <button class="ghost" id="lkImgPrev" onclick="lkViewStep(-1)" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.85);padding:10px 14px;font-size:22px;line-height:1;">‹</button>
+      <button class="ghost" id="lkImgNext" onclick="lkViewStep(1)" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.85);padding:10px 14px;font-size:22px;line-height:1;">›</button>
     </div>
     <div class="modal-actions" style="flex-wrap:wrap;">
       <button class="ghost" id="lkCopyBtn" onclick="lkCopyImg()">📋 Sao chép ảnh</button>
