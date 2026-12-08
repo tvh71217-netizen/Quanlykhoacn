@@ -8828,9 +8828,12 @@ function txBulkSugBar(){
 function txBulkSugPlace(){
   let bar = document.getElementById("txBulkSugBar");
   if(!bar || bar.style.display === "none") return;
+  /* cùng hệ toạ độ với khung nhập nhiều mã (top theo khung nhìn thật) -> luôn sát đáy phần màn hình đang thấy */
   let vv = window.visualViewport;
-  let bottom = vv ? Math.max(0, window.innerHeight - (vv.offsetTop + vv.height)) : 0;
-  bar.style.bottom = bottom + "px";
+  let bh = bar.offsetHeight || 48;
+  let bottomEdge = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+  bar.style.bottom = "auto";
+  bar.style.top = Math.max(0, bottomEdge - bh) + "px";
 }
 function txBulkSugHide(){
   let bar = document.getElementById("txBulkSugBar");
@@ -8840,6 +8843,7 @@ function txBulkSugHide(){
 function txBulkSugRender(inp){
   let row = inp.closest(".txr");
   if(!row) return;
+  if(!String(inp.value || "").trim()){ txBulkSugHide(); return; }   // chưa gõ gì thì không hiện gợi ý
   let list = txBulkSugList(inp.value);
   let exact = list.length === 1 && codeKey(list[0]) === codeKey(inp.value.trim().toUpperCase());
   if(!list.length || exact){ txBulkSugHide(); return; }
@@ -8863,9 +8867,6 @@ function txBulkSugPick(row, code){
   box.addEventListener("input", function(ev){
     if(ev.target && ev.target.classList.contains("c")) txBulkSugRender(ev.target);
     txBulkRowsSync();
-  });
-  box.addEventListener("focusin", function(ev){
-    if(ev.target && ev.target.classList && ev.target.classList.contains("c")) txBulkSugRender(ev.target);
   });
   box.addEventListener("focusout", function(ev){
     if(!(ev.target && ev.target.classList && ev.target.classList.contains("c"))) return;
