@@ -6122,17 +6122,25 @@ function autoPartner(kind, opts){
       reconDates: odd.slice(), virt: k > 0 ? true : undefined, shortQty: short, partnerNew: !hadItem,
       transferTo: myName, transferToName: myName });
   } else if(kind === "swap"){     // mình đưa đi date cũ, nhận về date mới -> kho kia ngược lại
-    let odd = pullDatesOut(it, opts.newDates);             // kho kia đưa date mới đi
-    if(odd.length){
-      addRecon(it, odd, myName, ts, pair);
-      warn = ` ⚠️ Kho ${wh.name} chưa có date ${odd.join(", ")} — KHÔNG gỡ ô date nào của bên đó,`
-           + ` đã ghi vào mục "Cần đối chiếu" của kho ${wh.name} để bên đó xử lý.`;
+    /* Kho kia đưa date mới đi, nhận date cũ về. Date mới mà kho kia KHÔNG có: làm y hệt "Nhập từ kho" —
+       không đụng date thật nào, "cộng tạm" đúng SL + date đó vào kho kia, tô ĐỎ + chặn xuất,
+       kèm cảnh báo "Cần đối chiếu". Khi kho kia nhập bổ sung date đó rồi bấm Đồng bộ thì trừ 2 SL + 2 date để cân bằng. */
+    let odd = pullDatesOut(it, opts.newDates, true);
+    let k = odd.length;
+    it.dates = (it.dates || []).concat(opts.oldDates || []);   // nhận date cũ về
+    if(k > 0){
+      it.dates = it.dates.concat(odd);
+      it.qty = (it.qty || 0) + 2 * k;                          // k ô date nhận về thừa + k ô date cộng tạm -> SL khớp số ô date
+      it.zeroSince = null;
+      addRecon(it, odd, myName, ts, pair, true);
+      warn = ` ℹ️ Kho ${wh.name} chưa có date ${odd.join(", ")} — đã cộng tạm vào kho ${wh.name} (hiện đỏ, không xuất được)`
+           + ` kèm cảnh báo "Cần đối chiếu"; nhập bổ sung date đó rồi bấm Đồng bộ để trừ SL và date tương ứng.`;
     }
-    it.dates = (it.dates || []).concat(opts.oldDates || []); // và nhận date cũ về
+    if((it.qty || 0) > 0) it.zeroSince = null;
     sortItemDates(it);
     db.transactions.push({ id: uid(), whId: wh.id, code: it.code, type: "out", qty: opts.qty,
       dates: (opts.newDates || []).slice(), ts: ts, swap: true, swapPair: pair,
-      reconDates: odd.slice(), partnerNew: !hadItem,
+      reconDates: odd.slice(), virt: k > 0 ? true : undefined, partnerNew: !hadItem,
       swapWith: myName, autoPair: pair, autoBy: myName, autoUser: byWho });
     db.transactions.push({ id: uid(), whId: wh.id, code: it.code, type: "in", qty: opts.qty,
       dates: (opts.oldDates || []).slice(), ts: ts, swap: true, swapPair: pair,
