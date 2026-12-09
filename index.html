@@ -8864,12 +8864,19 @@ function txBulkSugRender(inp){
   bar.style.display = "flex";
   txBulkSugPlace();
 }
+/* Nhảy sang ô SL / Date: đi đúng đường "chạm vào ô" (nhả ô mã -> bàn phím hệ thống đóng -> mở bàn phím riêng),
+   thay vì focus() thẳng làm iPhone nhả con trỏ rồi tự đóng luôn bàn phím. */
+function txBulkFocus(el){
+  if(!el) return;
+  if(window.kbOpenField && !el.classList.contains("c")){ window.kbOpenField(el); return; }
+  try{ el.focus(); }catch(e){}
+}
 function txBulkSugPick(row, code){
   let inp = row.querySelector("input.c");
   inp.value = code;
   txBulkSugHide();
   txBulkRowsSync();
-  row.querySelector("input.q").focus();
+  txBulkFocus(row.querySelector("input.q"));
 }
 (function(){
   let box = document.getElementById("txBulkRows");
@@ -8907,10 +8914,10 @@ function txBulkSugPick(row, code){
         if(list.length && typedK && !list.some(c => codeKey(c) === typedK)){ txBulkSugPick(row, list[0]); return; }
       }
       txBulkSugHide();
-      row.querySelector("input.q").focus();
+      txBulkFocus(row.querySelector("input.q"));
     }
-    else if(t.classList.contains("q")) row.querySelector("input.d").focus();
-    else if(t.classList.contains("d") && row.querySelector("input.d2")) row.querySelector("input.d2").focus();
+    else if(t.classList.contains("q")) txBulkFocus(row.querySelector("input.d"));
+    else if(t.classList.contains("d") && row.querySelector("input.d2")) txBulkFocus(row.querySelector("input.d2"));
     else {
       let nx = row.nextElementSibling;
       if(nx) nx.querySelector("input.c").focus(); else txBulkAddRow(true);
@@ -9874,6 +9881,7 @@ function ensureVisibleMinimal(el){
   }
 
   window.kbClose = function(){ hide(); };
+  window.kbOpenField = function(el){ openField(el); };
 
   function hide(){
     // body.kb-open cộng thêm 340px padding; bỏ ra là trang ngắn lại đột ngột và
@@ -9898,6 +9906,7 @@ function ensureVisibleMinimal(el){
     if(el.classList && el.classList.contains("virt")){ try{ el.blur(); }catch(e){} lockedVirtAlert(); return; }
     var a = document.activeElement;
     if(a && a !== el && !kindOf(a) && typeof a.blur === "function") a.blur();
+    padPressAt = Date.now();   // vừa chủ động chuyển ô -> focusout kế tiếp không được đóng bàn phím
     if(isTouch){
       el.setAttribute("inputmode", "none");
       el.readOnly = true;
