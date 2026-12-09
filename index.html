@@ -1218,8 +1218,8 @@ body.kb-open{padding-bottom:340px;}
     <div id="txBulkSugRow"><div id="txBulkModeLbl"></div><div id="txBulkSug"></div></div>
     <div class="txbk" id="txBulkKb" aria-label="Bàn phím nhập nhiều mã"></div>
     <div class="modal-actions">
-      <button class="primary" id="txBulkGo" onclick="txBulkCommit()">Ghi</button>
-      <button class="ghost" onclick="closeTxBulk()">Đóng</button>
+      <button class="primary" id="txBulkGo" onclick="txBulkGoAsk()">Ghi</button>
+      <button class="ghost" onclick="txBulkCloseAsk()">Đóng</button>
     </div>
   </div>
 </div>
@@ -8920,7 +8920,15 @@ function txBulkSugPick(row, code){
     else if(t.classList.contains("d") && row.querySelector("input.d2")) txBulkFocus(row.querySelector("input.d2"));
     else {
       let nx = row.nextElementSibling;
-      if(nx) nx.querySelector("input.c").focus(); else txBulkAddRow(true);
+      if(!nx){   // dòng mới: dựng và focus NGAY (đang trong cú bấm) để iPhone chịu mở bàn phím chữ
+        document.getElementById("txBulkRows").insertAdjacentHTML("beforeend", txBulkRowHtml("", "", "", ""));
+        nx = document.getElementById("txBulkRows").lastElementChild;
+        txBulkRowsInfo();
+      }
+      let ci = nx.querySelector("input.c");
+      try{ ci.focus(); }catch(e){}
+      try{ nx.scrollIntoView({ block: "nearest" }); }catch(e){}
+      [60, 200, 450].forEach(function(ms){ setTimeout(function(){ if(document.activeElement !== ci){ try{ ci.focus(); }catch(e){} } }, ms); });
     }
   });
 })();
@@ -9061,6 +9069,18 @@ function txBulkKey(k){
   }
   if(ta.selectionStart >= ta.value.length - 1) ta.scrollTop = ta.scrollHeight;
   txBulkPreview();
+}
+/* Bấm Ghi / Đóng: hỏi xác nhận để khỏi bấm nhầm (không hỏi khi chưa có gì để mất / còn dòng lỗi) */
+function txBulkGoAsk(){
+  let btn = document.getElementById("txBulkGo");
+  let t = ((btn && btn.textContent) || "").trim();
+  if(!/^Ghi\s.+/.test(t)){ txBulkCommit(); return; }   // "Ghi" trống hoặc "Sửa N dòng lỗi" -> để txBulkCommit tự báo
+  askConfirm(t + "?", function(){ txBulkCommit(); }, "Ghi");
+}
+function txBulkCloseAsk(){
+  let v = String((document.getElementById("txBulkArea") || {}).value || "").trim();
+  if(!v){ closeTxBulk(); return; }
+  askConfirm("Đóng và bỏ các dòng đang nhập?\nChưa ghi gì vào kho.", function(){ closeTxBulk(); }, "Đóng");
 }
 function closeTxBulk(){ try{ txBulkSugHide(); }catch(e){} try{ txBulkFitOff(); }catch(e){} document.getElementById("txBulkModal").classList.remove("active"); let st = document.getElementById("txBulkSettings"); if(st) st.style.display = "none"; }
 function txBulkKindBase(k){ return (k === "out" || k === "send" || k === "swap") ? "out" : "in"; }
