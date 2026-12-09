@@ -764,7 +764,7 @@ body.kb-open{padding-bottom:340px;}
           <li>Từ khoá trạng thái phải từ <b>3 chữ trở lên</b>; gõ không dấu vẫn ra.</li>
           <li>Cột <b>Date</b> gõ sửa trực tiếp tại đây. Bấm huy hiệu <b>⚠ Chưa nhập date</b> là nhảy ngay tới ô trống đầu tiên.</li>
           <li>Chưa biết date thì để trống được, dấu đỏ chỉ để nhắc điền bù sau.</li>
-          <li>Muốn thu hẹp phạm vi thì mở <b>Tìm trong kho</b> rồi bỏ tick kho không cần.</li>
+          <li>Mặc định chưa tick kho nào: mở <b>Tìm trong kho</b> rồi tick kho muốn tìm (hoặc tick <b>Tất cả</b>).</li>
         </ul>
       </div>
       <div class="kho-title" id="searchScopeHead" style="cursor:pointer;margin-top:8px;">
@@ -3648,7 +3648,7 @@ let searchScopeSet = null;
 let searchScopeExpanded = false;
 function ensureSearchScopeInit(){
   if(searchScopeSet === null){
-    searchScopeSet = new Set(db.warehouses.map(w => w.id));
+    searchScopeSet = new Set();   // mặc định KHÔNG tick kho nào — tự chọn kho muốn tìm
   }
 }
 function toggleSearchScopeExpanded(){
@@ -4415,7 +4415,9 @@ function renderSearch(typing){
   let out = document.getElementById("searchResults");
   _searchPaintToken++;                       // huỷ lượt vẽ dần cũ (nếu còn)
   if(results.length === 0){
-    out.innerHTML = `<div class="empty">Không tìm thấy kết quả.</div>`;
+    out.innerHTML = searchScopeSet.size === 0
+      ? `<div class="empty">Chưa chọn kho nào — mở <b>Tìm trong kho</b> rồi tick kho muốn tìm.</div>`
+      : `<div class="empty">Không tìm thấy kết quả.</div>`;
     return;
   }
 
@@ -9625,6 +9627,7 @@ function applyUserScope(){
   let seesAll = (cloudUser.role === "admin") || mine.length === 0 || mine.length >= db.warehouses.length;
   khoFilterSet  = new Set(seesAll ? [] : mine);
   noteScopeSet  = new Set(seesAll ? [] : mine);
+  searchScopeSet = new Set(seesAll ? [] : mine);   // tab Tìm kiếm: để trống, chỉ tick sẵn kho của mình
   _myWh = seesAll ? [] : mine;   // ô chọn kho ở mục Nhập/Xuất cũng nhảy sẵn về kho này
 }
 var _myWh = [];
