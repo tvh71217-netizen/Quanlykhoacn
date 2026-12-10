@@ -9264,7 +9264,10 @@ function txBulkAnalyze(){
         if(kind === "recv") r.dates = alignBhdmDates({ dates: ps.dates }, r.dates);
         let want = (kind === "swap") ? r.newDates : r.dates;
         let miss = missingPartnerDates({ dates: ps.dates }, want);
-        if(miss.length) r.pwarn = `kho ${pw.name} không có date ${miss.join(", ")} (đang có: ${summarizeDates(ps.dates)})`;
+        if(miss.length){
+          let have = (ps.dates || []).some(d => String(d || "").trim() !== "") ? "chỉ có date " + summarizeDates(ps.dates) : "chưa có date nào";
+          r.pwarn = `kho ${pw.name} hiện ${have} — vẫn ${kind === "swap" ? "đổi" : "nhập"} date ${miss.join(", ")} và đối chiếu sau`;
+        }
         want.forEach(d => {
           let k = String(d || "").trim().toUpperCase();
           if(!k) return;
