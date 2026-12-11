@@ -13158,6 +13158,22 @@ function lkImport(ev){
   };
   rd.readAsText(file);
 }
+
+/* Dán vào ô Ghi chú: bỏ dấu đầu dòng markdown (* - •) và ** in đậm khi copy từ Gemini/ChatGPT, giữ nguyên số thứ tự 1. 2. */
+document.addEventListener("paste", function(ev){
+  let ta = ev.target;
+  if(!ta || !ta.classList || !ta.classList.contains("note-box") || ta.readOnly) return;
+  let cd = ev.clipboardData, t = cd && cd.getData("text/plain");
+  if(!t) return;
+  let c = t.replace(/\r\n?|\u2028|\u2029/g, "\n")
+           .replace(/^[ \t\u00a0]*(?:[*\-\u2022\u25cf\u25e6\u2023\u2043]|\+)[ \t\u00a0]+/gm, "")
+           .replace(/\*\*(.+?)\*\*/g, "$1");
+  if(c === t) return;
+  ev.preventDefault();
+  let s0 = ta.selectionStart, e0 = ta.selectionEnd;
+  ta.setRangeText(c, s0, e0, "end");
+  ta.dispatchEvent(new Event("input", {bubbles:true}));
+}, true);
 </script>
 </body>
 </html>
