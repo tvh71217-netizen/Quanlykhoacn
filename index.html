@@ -267,6 +267,7 @@
   /* Đang mở hộp thoại thì khoá trang nền lại; đóng xong trả về đúng chỗ cũ */
   body.modal-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
   .modal-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex:0 0 auto;}
+  #summaryDetailModal .modal-scroll{overscroll-behavior:none;}
   #summaryDetailModal .modal-actions button{flex:1 1 0;padding:10px 12px;font-size:15px;font-weight:700;border-radius:8px;box-sizing:border-box;}
   /* Chip chọn date lúc xoá bớt một phần dòng lịch sử */
   .del-chips{display:flex;flex-wrap:wrap;gap:6px;}
@@ -7002,38 +7003,50 @@ function fitSummaryCols(){
   tb.style.tableLayout = "fixed";
   tb.style.width = (W + sp + d) + "px";
 }
-/* Khoá trục cuộn: đang vuốt ngang thì không bị trôi dọc, đang vuốt dọc thì không bị lệch ngang. */
+/* Khoá trục cuộn bảng chi tiết: tự cuộn bằng tay theo ĐÚNG một trục (ngang HOẶC dọc),
+   chặn cuộn mặc định của trình duyệt -> không trôi chéo, không nảy/giựt ở mép bảng,
+   không kéo lan ra khung phía sau. Có đà trượt nhẹ khi nhả tay. */
 (function(){
-  let sc = null, ax = null, sx = 0, sy = 0, lt = 0, ll = 0, idle = null, touching = false;
-  function release(){ ax = null; }
+  let sc = null, ax = null, lx = 0, ly = 0, sx = 0, sy = 0, vx = 0, vy = 0, lastT = 0, raf = 0;
+  function stopInertia(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } }
   document.addEventListener("touchstart", function(e){
     let el = e.target.closest ? e.target.closest("#summaryDetailModal .modal-scroll") : null;
+    stopInertia();
     if(!el){ sc = null; return; }
-    sc = el; touching = true; clearTimeout(idle);
-    let t = e.touches[0]; sx = t.clientX; sy = t.clientY;
-    lt = sc.scrollTop; ll = sc.scrollLeft;
-    if(ax === null) { /* chưa khoá */ } 
+    sc = el; ax = null;
+    let t = e.touches[0]; sx = lx = t.clientX; sy = ly = t.clientY; vx = vy = 0; lastT = e.timeStamp;
   }, {passive:true});
   document.addEventListener("touchmove", function(e){
-    if(!sc || ax) return;
-    let t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
-    if(dx < 6 && dy < 6) return;
-    ax = dx > dy ? "x" : "y";
-    lt = sc.scrollTop; ll = sc.scrollLeft;
-  }, {passive:true});
+    if(!sc) return;
+    let t = e.touches[0];
+    if(!ax){
+      let dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
+      if(dx < 6 && dy < 6) return;
+      ax = dx > dy ? "x" : "y";
+    }
+    e.preventDefault();
+    let dt = Math.max(1, e.timeStamp - lastT); lastT = e.timeStamp;
+    if(ax === "x"){ let d = lx - t.clientX; sc.scrollLeft += d; vx = d / dt; vy = 0; }
+    else          { let d = ly - t.clientY; sc.scrollTop  += d; vy = d / dt; vx = 0; }
+    lx = t.clientX; ly = t.clientY;
+  }, {passive:false});
   function end(){
-    touching = false;
-    clearTimeout(idle);
-    idle = setTimeout(release, 250);   // chờ đà trượt tắt hẳn rồi mới mở khoá
+    if(!sc || !ax){ sc = null; return; }
+    let el = sc, a = ax, v = a === "x" ? vx : vy, prev = performance.now();
+    sc = null; ax = null;
+    if(Math.abs(v) < 0.05) return;
+    (function step(now){
+      let dt = Math.min(32, now - prev); prev = now;
+      let before = a === "x" ? el.scrollLeft : el.scrollTop;
+      if(a === "x") el.scrollLeft += v * dt; else el.scrollTop += v * dt;
+      let after = a === "x" ? el.scrollLeft : el.scrollTop;
+      v *= Math.pow(0.995, dt);
+      if(Math.abs(v) < 0.03 || after === before){ raf = 0; return; }
+      raf = requestAnimationFrame(step);
+    })(prev);
   }
   document.addEventListener("touchend", end, {passive:true});
   document.addEventListener("touchcancel", end, {passive:true});
-  document.addEventListener("scroll", function(e){
-    if(!sc || e.target !== sc || !ax) return;
-    if(ax === "x"){ if(sc.scrollTop !== lt) sc.scrollTop = lt; }
-    else { if(sc.scrollLeft !== ll) sc.scrollLeft = ll; }
-    if(!touching){ clearTimeout(idle); idle = setTimeout(release, 250); }
-  }, true);
 })();
 function closeSummaryDetailModal(){
   document.getElementById("summaryDetailModal").classList.remove("active");
