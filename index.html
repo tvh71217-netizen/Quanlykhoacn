@@ -13159,18 +13159,28 @@ function lkImport(ev){
   rd.readAsText(file);
 }
 
-/* Dán vào ô Ghi chú: bỏ dấu đầu dòng markdown (* - •) và ** in đậm khi copy từ Gemini/ChatGPT, giữ nguyên số thứ tự 1. 2. */
+/* Dán vào ô Ghi chú: Gemini/ChatGPT chép ra dấu đầu dòng "* " thay cho số thứ tự -> đổi lại thành 1. 2. 3. (nối tiếp số đang có phía trên nếu dán giữa danh sách), bỏ ** in đậm */
 document.addEventListener("paste", function(ev){
   let ta = ev.target;
   if(!ta || !ta.classList || !ta.classList.contains("note-box") || ta.readOnly) return;
   let cd = ev.clipboardData, t = cd && cd.getData("text/plain");
   if(!t) return;
-  let c = t.replace(/\r\n?|\u2028|\u2029/g, "\n")
-           .replace(/^[ \t\u00a0]*(?:[*\-\u2022\u25cf\u25e6\u2023\u2043]|\+)[ \t\u00a0]+/gm, "")
-           .replace(/\*\*(.+?)\*\*/g, "$1");
+  let s0 = ta.selectionStart, e0 = ta.selectionEnd;
+  let n = 0;
+  let before = ta.value.slice(0, s0).split("\n");
+  for(let i = before.length - 1; i >= 0; i--){
+    if(!before[i].trim()) continue;
+    let m = before[i].match(/^[ \t\u00a0]*(\d+)[.)][ \t]/);
+    if(m) n = parseInt(m[1], 10);
+    break;
+  }
+  let bulletRe = /^([ \t\u00a0]*)(?:[*\-\u2022\u25cf\u25e6\u2023\u2043+])[ \t\u00a0]+/;
+  let c = t.replace(/\r\n?|\u2028|\u2029/g, "\n").split("\n").map(function(line){
+    if(bulletRe.test(line)){ n++; return line.replace(bulletRe, n + ". "); }
+    return line;
+  }).join("\n").replace(/\*\*(.+?)\*\*/g, "$1");
   if(c === t) return;
   ev.preventDefault();
-  let s0 = ta.selectionStart, e0 = ta.selectionEnd;
   ta.setRangeText(c, s0, e0, "end");
   ta.dispatchEvent(new Event("input", {bubbles:true}));
 }, true);
