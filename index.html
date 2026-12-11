@@ -920,7 +920,7 @@ body.kb-open{padding-bottom:340px;}
         <div class="g-head">Chú ý</div>
         <ul>
           <li class="g-warn">Đang để <b>ngày cũ</b> thì mọi lần nhập/xuất/đổi date mới cũng bị ghi vào <b>đúng ngày đó</b> — bấm <b>Hôm nay</b> trước khi ghi bình thường.</li>
-          <li>Ô ngày này dùng chung cho cả <b>Ghi chú</b> và <b>Lịch sử gần đây</b> ở dưới.</li>
+          <li>Ô ngày này dùng cho phần <b>Ghi chú</b> ở dưới.</li>
           <li>Xem lại được <b>30 ngày gần nhất</b>. Dữ liệu cũ hơn vẫn nằm trên máy chủ, chỉ không hiện ở đây.</li>
         </ul>
       </div>
@@ -945,24 +945,6 @@ body.kb-open{padding-bottom:340px;}
       <div class="hint help-note">Qua ngày mới, ghi chú hôm trước tự được cất vào lịch sử (giữ 7 ngày gần nhất) và ô ghi chú trống lại để viết cho ngày mới. Ghi chú sẽ được đính kèm khi xuất file JSON của kho tương ứng, hiển thị lại khi nhập file ở máy khác (dạng "Kho ... ngày ..."). Ghi chú của ngày cũ trong lịch sử cũng sửa/xoá được: chọn ngày ở ô ngày phía trên rồi gõ trực tiếp vào ô ghi chú.</div>
     </div>
 
-    <div class="card">
-      <div class="kho-title">
-        <h3>Lịch sử gần đây</h3>
-      </div>
-      <div class="hint" id="txLogRangeInfo" style="margin-bottom:4px;"></div>
-      <div style="margin-bottom:8px;"><span class="guide-link" data-guide="gLog" onclick="toggleGuide('gLog', this)">📖 Hướng dẫn sử dụng</span></div>
-      <div class="guide-box" id="gLog" style="margin-bottom:8px;">
-        <div class="g-head">Cách dùng</div>
-        <ul>
-          <li>Xem giao dịch của <b>ngày đang chọn</b> ở ô 📅 phía trên; hiện kho nào là theo tick ở <b>Chọn kho xem ghi chú</b>.</li>
-          <li>Nút <b>Xoá</b> ở một dòng = huỷ lần nhập/xuất đó, SL và date của mã bình <b>tự hoàn về như trước</b>.</li>
-          <li>Nút <b>🗑 Xoá cả ngày</b> nằm trên đầu mỗi kho, chỉ xoá giao dịch của <b>riêng kho đó</b> trong ngày đang xem, có hỏi lại trước.</li>
-          <li>Ô date hiện dấu <b>?</b> đỏ là còn thiếu date: điền bù ở tab <b>Kho</b> hoặc <b>Tìm kiếm</b> thì dòng ở đây <b>tự điền theo</b>.</li>
-          <li>Dòng nằm dưới vạch <b>⇄ Bình Đổi Date</b> là đổi date, <b>không phải bán</b> — kèm tên kho đã đổi.</li>
-        </ul>
-      </div>
-      <div id="txLogContainer"></div>
-    </div>
   </div>
 </div>
 
@@ -1267,6 +1249,7 @@ body.kb-open{padding-bottom:340px;}
     </div>
     <div class="modal-actions">
       <button class="ghost" onclick="closeSummaryDetailModal()">Đóng</button>
+      <button class="danger" id="summaryDelDayBtn" onclick="askDeleteDayFromSummary()">🗑 Xoá cả ngày</button>
     </div>
   </div>
 </div>
@@ -3313,7 +3296,7 @@ function renderKhoList(){
     let RO = khoRO(wh.id);
     // Chế độ chỉ xem không có nút Xoá/Sửa -> bỏ luôn cột chót, khỏi thừa ra
     // một cột rỗng làm bảng bị cắt cụt ở mép phải.
-    let actionHeader = RO ? "" : `<th></th>`;
+    let actionHeader = RO ? "" : (document.body.classList.contains("view-desktop") ? `<th></th><th></th>` : `<th></th><th class="del-spacer"></th><th></th>`);
     let notesHeader = notesVisible ? `<th>Ghi chú</th>` : "";
     /* Bề ngang cột.
        - Máy tính: chia theo PHẦN TRĂM cộng lại đúng 100% -> bảng phủ kín bề
@@ -3327,8 +3310,8 @@ function renderKhoList(){
          Trừ lại 1cm ở cột cuối để tổng vẫn đúng 100%, không thì bảng lòi ra. */
       if(RO) colW = notesVisible ? ["calc(26% + 1cm)","8%","24%","18%","calc(24% - 1cm)"]
                                  : ["calc(32% + 1cm)","10%","30%","calc(28% - 1cm)"];
-      else   colW = notesVisible ? ["calc(23% + 1cm)","7%","21%","16%","calc(21% - 1cm)","12%"]
-                                 : ["calc(29% + 1cm)","8%","26%","20%","calc(17% - 1cm)"];
+      else   colW = notesVisible ? ["calc(23% + 1cm)","7%","21%","16%","calc(17% - 1cm)","8%","8%"]
+                                 : ["calc(29% + 1cm)","8%","26%","20%","calc(11% - 1cm)","6%","6%"];
     } else {
       /* Điện thoại: đo THẬT bằng px.
          Trước đây bảng để width:auto nên trình duyệt bóp cả bảng cho vừa màn
@@ -3337,7 +3320,15 @@ function renderKhoList(){
          tổng các cột nên 1cm là đúng 1cm. */
       let base = ["170px", "52px", "78px", "64px"];
       if(notesVisible) base.push("120px");
-      if(!RO) base.push("54px");
+      if(!RO){
+        base.push("54px");   // Sửa
+        /* Cột đệm: đẩy nút Xoá ra khỏi mép màn hình, đứng yên thì không thấy,
+           phải vuốt bảng sang ngang mới lòi ra -> khỏi bấm nhầm. */
+        let before = base.reduce((s, w) => s + parseInt(w, 10), 0);
+        let screenW = Math.max(window.innerWidth || 0, 360);
+        base.push(Math.max(40, screenW - before + 40) + "px");
+        base.push("64px");   // Xoá
+      }
       colW = base;
     }
     let tableStyle = desktop ? ""
@@ -3507,7 +3498,7 @@ function renderKhoTable(whId){
 
   body.innerHTML = "";
 
-  let totalCols = (notesVisible ? 5 : 4) + (khoRO(whId) ? 0 : 1);
+  let totalCols = (notesVisible ? 5 : 4) + (khoRO(whId) ? 0 : (document.body.classList.contains("view-desktop") ? 2 : 3));
 
   /* Danh sách dòng cần vẽ (hàng hãng + hàng mã) — dùng chung cho cả 2 chế độ */
   let rows = [];
@@ -3603,9 +3594,10 @@ function khoItemRowHtml(it, pinned){
     ${notesCell}
     <td><div class="row-actions">
       ${pinned ? `<button class="done-btn" onclick="settleNewItem('${it.id}')" title="Xong — dọn mã này về nhóm hãng của nó">✓ Xong</button>` : ""}
-      <button class="danger" style="padding:4px 8px;font-size:11px;" onclick="askDeleteItem('${it.id}')">Xoá</button>
       <button class="edit-btn" onclick="editItemCode('${it.id}')" title="Sửa lại mã bình">✎ Sửa</button>
     </div></td>
+    ${document.body.classList.contains("view-desktop") ? "" : `<td class="del-spacer"></td>`}
+    <td><button class="danger" style="padding:4px 8px;font-size:11px;" onclick="askDeleteItem('${it.id}')">Xoá</button></td>
   </tr>`;
 }
 
@@ -6865,9 +6857,16 @@ function txOfDay(whId, day){
 /* "Xoá cả ngày" — nằm trên đầu từng kho:
    chỉ xoá giao dịch của RIÊNG kho đó, trong ĐÚNG ngày đang xem,
    đồng thời hoàn lại tồn kho y như xoá từng dòng. */
-function askDeleteAllTx(whId){
+function askDeleteDayFromSummary(){
+  if(!summaryDetailCtx) return;
+  let whId = summaryDetailCtx.whId, day = summaryDetailCtx.dateStr;
+  if(!guardWh(whId, "xoá cả ngày")) return;
+  closeSummaryDetailModal();
+  askDeleteAllTx(whId, day);
+}
+function askDeleteAllTx(whId, dayArg){
   if(!whId) return;
-  let day = getTxLogDate();
+  let day = dayArg || getTxLogDate();
   let list = txOfDay(whId, day);
   let whName = (db.warehouses.find(w => w.id === whId) || {}).name || "";
 
