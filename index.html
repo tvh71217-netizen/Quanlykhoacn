@@ -266,6 +266,7 @@
   /* Đang mở hộp thoại thì khoá trang nền lại; đóng xong trả về đúng chỗ cũ */
   body.modal-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;}
   .modal-actions{display:flex;gap:10px;justify-content:center;margin-top:14px;flex:0 0 auto;}
+  #summaryDetailModal .modal-actions button{flex:1 1 0;padding:10px 12px;font-size:15px;font-weight:700;border-radius:8px;box-sizing:border-box;}
   /* Chip chọn date lúc xoá bớt một phần dòng lịch sử */
   .del-chips{display:flex;flex-wrap:wrap;gap:6px;}
   .del-chip{touch-action:manipulation;-webkit-tap-highlight-color:transparent;
@@ -1248,8 +1249,8 @@ body.kb-open{padding-bottom:340px;}
         oninput="saveSummaryDetailNote(this.value)"></textarea>
     </div>
     <div class="modal-actions">
-      <button class="ghost" onclick="closeSummaryDetailModal()">Đóng</button>
       <button class="danger" id="summaryDelDayBtn" onclick="askDeleteDayFromSummary()">🗑 Xoá cả ngày</button>
+      <button class="ghost" onclick="closeSummaryDetailModal()">Đóng</button>
     </div>
   </div>
 </div>
