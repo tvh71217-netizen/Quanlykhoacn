@@ -8794,6 +8794,7 @@ function txBulkRowsInfo(){
   let kind = _txBulkKind;
   let partner = txBulkPartnerName(), pw = partner ? findWhByName(partner) : null;
   let total = 0, codes = 0;
+  let rsim = {};   // tồn "thực tế" sau khi trừ/cộng các dòng phía trên cùng mã
   document.querySelectorAll("#txBulkRows .txr").forEach(r => {
     let raw = r.querySelector("input.c").value.trim().toUpperCase();
     let q = r.querySelector("input.q").value.trim();
@@ -8806,7 +8807,30 @@ function txBulkRowsInfo(){
     let lines = [];
     if(it){
       info.className = "txr-info";
-      lines.push("Hiện có " + (it.qty || 0) + " bình · date: " + ((it.dates || []).length ? summarizeDates(it.dates) : "(chưa có date nào)"));
+      let sm = rsim[key];
+      if(!sm) sm = rsim[key] = { qty: it.qty || 0, dates: (it.dates || []).slice(), n: 0 };
+      lines.push("Hiện có " + sm.qty + " bình" + (sm.n ? " (đã trừ/cộng " + sm.n + " dòng phía trên)" : "") + " · date: " + (sm.dates.length ? summarizeDates(sm.dates) : "(chưa có date nào)"));
+      /* áp dòng này vào tồn giả lập để dòng cùng mã bên dưới thấy số còn lại thật */
+      let qn = /^\d+$/.test(q) ? parseInt(q, 10) : 0;
+      if(qn > 0 && qn <= 200){
+        let fx = v => String(v || "").trim().toUpperCase().replace(/\s*,\s*/g, "/");
+        let dd = txBulkDates(fx(r.querySelector("input.d").value), qn, txBulkIsBosch(raw));
+        let dates = dd.err ? new Array(qn).fill("") : dd.dates;
+        if(txBulkKindBase(kind) === "in"){
+          sm.qty += qn; sm.dates = sm.dates.concat(dates); sm.n++;
+        } else if(sm.qty >= qn){
+          let vb = virtBlockedIdx({ dates: sm.dates, recon: it.recon });
+          let pk = txBulkPick(sm.dates, dates, vb);
+          let rm = new Set(pk.removeIdx);
+          sm.dates = sm.dates.filter((d, i) => !rm.has(i));
+          if(kind === "swap"){
+            let d2 = r.querySelector("input.d2");
+            let nd = d2 ? txBulkDates(fx(d2.value), qn, txBulkIsBosch(raw)) : null;
+            sm.dates = sm.dates.concat(nd && !nd.err ? nd.dates : new Array(qn).fill(""));
+          } else sm.qty -= qn;
+          sm.n++;
+        }
+      }
     } else {
       info.className = "txr-info " + (_txBulkType === "out" ? "bad" : "warn");
       lines.push(_txBulkType === "out" ? "Chưa có mã này trong kho" : "Mã mới — sẽ thêm vào kho");
