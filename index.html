@@ -254,6 +254,7 @@
   .empty{color:var(--muted);font-size:13px;padding:10px 0;}
   .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);align-items:center;justify-content:center;z-index:100;padding:12px;}
   .modal-overlay.active{display:flex;}
+  #confirmModal{z-index:100002;}
   /* Hộp thoại không bao giờ cao quá màn hình — nút Đóng/Huỷ luôn nhìn thấy được */
   .modal-box{background:#fff;padding:22px;border-radius:8px;max-width:340px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,.2);
              max-height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:hidden;}
@@ -1238,7 +1239,8 @@ body.kb-open{padding-bottom:340px;}
     </div>
     <div class="modal-scroll">
       <table>
-        <thead><tr><th>Mã bình</th><th>SL</th><th>Date</th></tr></thead>
+        <colgroup id="summaryColGroup"></colgroup>
+        <thead><tr><th>Mã bình</th><th>SL</th><th>Date</th><th></th><th></th></tr></thead>
         <tbody id="summaryDetailBody"></tbody>
       </table>
     </div>
@@ -2696,6 +2698,7 @@ function confirmYes(){
     renderTxLog();
     refreshNoteCompareStrips();   // đồng bộ luôn khung "Tổng kết" dưới phần Ghi chú
     resetTxType();   // xoá xong cũng bỏ chọn Nhập/Xuất
+    try{ if(summaryDetailCtx && document.getElementById("summaryDetailModal").classList.contains("active")) showSummaryDetail(summaryDetailCtx.whId, summaryDetailCtx.type, summaryDetailCtx.dateStr); }catch(e){}
   }
   pendingDelete = null;
   closeModal();
@@ -6962,26 +6965,42 @@ function showSummaryDetail(whId, type, dateStr){
       <td>${t.swap ? swapCellHtml(t, 13) : (isMoveTx(t) ? moveCellHtml(t, 13) : escapeHtml(t.code))}${txMergeTag(t)}</td>
       <td>${t.qty}</td>
       <td>${fmtGroupDatesHtml(t)}</td>
+      <td></td>
+      <td><button class="danger" style="padding:4px 10px;font-size:12px;" onclick="${t.count > 1 ? `askDeleteTxGroup('${t.ids.join(",")}')` : `askDeleteTx('${t.ids[0]}')`}">Xoá</button></td>
     </tr>`;
   let rows = "";
   if(sold.length){
-    if(swaps.length || moves.length) rows += `<tr class="tx-plain-sep"><td colspan="3">Nhập / Xuất thường${sepSumTag(sold)}</td></tr>`;
+    if(swaps.length || moves.length) rows += `<tr class="tx-plain-sep"><td colspan="5">Nhập / Xuất thường${sepSumTag(sold)}</td></tr>`;
     rows += sold.map(row).join("");
   }
   if(swaps.length){
-    rows += `<tr class="tx-swap-sep"><td colspan="3">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</td></tr>`;
+    rows += `<tr class="tx-swap-sep"><td colspan="5">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</td></tr>`;
     rows += swaps.map(row).join("");
   }
   if(moves.length){
-    rows += `<tr class="tx-move-sep"><td colspan="3">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</td></tr>`;
+    rows += `<tr class="tx-move-sep"><td colspan="5">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</td></tr>`;
     rows += moves.map(row).join("");
   }
   document.getElementById("summaryDetailTitle").textContent = title;
-  document.getElementById("summaryDetailBody").innerHTML = rows || `<tr><td colspan="3" class="empty">Không có giao dịch.</td></tr>`;
+  document.getElementById("summaryDetailBody").innerHTML = rows || `<tr><td colspan="5" class="empty">Không có giao dịch.</td></tr>`;
   document.getElementById("summaryDetailModal").classList.add("active");
+  fitSummaryCols();
   // Mở mới thì ở đầu danh sách; đang mở mà đổi Nhập/Xuất thì mỗi bảng nhớ chỗ đang xem của nó
   if(scroller) scroller.scrollTop = wasOpen ? (_sumScroll[type] || 0) : 0;
   if(noteEl && wasOpen && document.activeElement !== noteEl) noteEl.scrollTop = noteTop;
+}
+/* 3 cột đầu vừa khít bề ngang hộp; cột đệm + nút Xoá nằm lọt ra ngoài mép phải,
+   đứng yên thì không thấy, vuốt bảng sang ngang mới lòi ra. */
+function fitSummaryCols(){
+  let sc = document.querySelector("#summaryDetailModal .modal-scroll");
+  let tb = document.querySelector("#summaryDetailModal .modal-scroll table");
+  let cg = document.getElementById("summaryColGroup");
+  if(!sc || !tb || !cg) return;
+  let W = Math.max(240, sc.clientWidth || 300);
+  let a = Math.round(W * 0.46), b = Math.round(W * 0.2), c = W - a - b, sp = 48, d = 80;
+  cg.innerHTML = [a, b, c, sp, d].map(w => `<col style="width:${w}px">`).join("");
+  tb.style.tableLayout = "fixed";
+  tb.style.width = (W + sp + d) + "px";
 }
 function closeSummaryDetailModal(){
   document.getElementById("summaryDetailModal").classList.remove("active");
