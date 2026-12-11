@@ -7002,6 +7002,39 @@ function fitSummaryCols(){
   tb.style.tableLayout = "fixed";
   tb.style.width = (W + sp + d) + "px";
 }
+/* Khoá trục cuộn: đang vuốt ngang thì không bị trôi dọc, đang vuốt dọc thì không bị lệch ngang. */
+(function(){
+  let sc = null, ax = null, sx = 0, sy = 0, lt = 0, ll = 0, idle = null, touching = false;
+  function release(){ ax = null; }
+  document.addEventListener("touchstart", function(e){
+    let el = e.target.closest ? e.target.closest("#summaryDetailModal .modal-scroll") : null;
+    if(!el){ sc = null; return; }
+    sc = el; touching = true; clearTimeout(idle);
+    let t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+    lt = sc.scrollTop; ll = sc.scrollLeft;
+    if(ax === null) { /* chưa khoá */ } 
+  }, {passive:true});
+  document.addEventListener("touchmove", function(e){
+    if(!sc || ax) return;
+    let t = e.touches[0], dx = Math.abs(t.clientX - sx), dy = Math.abs(t.clientY - sy);
+    if(dx < 6 && dy < 6) return;
+    ax = dx > dy ? "x" : "y";
+    lt = sc.scrollTop; ll = sc.scrollLeft;
+  }, {passive:true});
+  function end(){
+    touching = false;
+    clearTimeout(idle);
+    idle = setTimeout(release, 250);   // chờ đà trượt tắt hẳn rồi mới mở khoá
+  }
+  document.addEventListener("touchend", end, {passive:true});
+  document.addEventListener("touchcancel", end, {passive:true});
+  document.addEventListener("scroll", function(e){
+    if(!sc || e.target !== sc || !ax) return;
+    if(ax === "x"){ if(sc.scrollTop !== lt) sc.scrollTop = lt; }
+    else { if(sc.scrollLeft !== ll) sc.scrollLeft = ll; }
+    if(!touching){ clearTimeout(idle); idle = setTimeout(release, 250); }
+  }, true);
+})();
 function closeSummaryDetailModal(){
   document.getElementById("summaryDetailModal").classList.remove("active");
   summaryDetailCtx = null;
