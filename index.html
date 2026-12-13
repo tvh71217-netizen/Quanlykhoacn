@@ -11437,7 +11437,8 @@ function closeMainMenu(){
             <option value="admin">Quản lý</option>
           </select>
         </div>
-        <label class="hint" style="display:block;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="nuLookup"> 🔎 Cho xem tab Giá và Bình</label>
+        <label class="hint" style="display:block;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="nuLookup"> 🔎 Cho xem tab Giá</label>
+        <label class="hint" style="display:block;margin:6px 0 0;cursor:pointer;"><input type="checkbox" id="nuBattery"> 🔋 Cho xem tab Bình</label>
         <div class="hint" style="margin:10px 0 4px;">Được vào kho nào:</div>
         <div class="wh-check-list" id="nuWhList" style="max-height:150px;margin:0;"></div>
         <div id="nuMsg" class="hint" style="margin-top:8px;"></div>
@@ -11737,7 +11738,8 @@ function loadProfile(u){
       name: (p && p.name) || (isBootAdmin ? "Quản lý" : email.split("@")[0]),
       role: (p && p.role) || (isBootAdmin ? "admin" : "staff"),
       warehouses: (p && p.warehouses) || [],
-      lookup: !!(p && p.lookup)
+      lookup: !!(p && p.lookup),
+      battery: !!(p && p.battery)
     };
   }).catch(function(){
     cloudUser = { uid:u.uid, code:email.split("@")[0], name:email.split("@")[0],
@@ -12386,7 +12388,7 @@ function loadUserList(){
           '<td><b>' + escapeHtml(u.code || "?") + '</b><div class="hint" style="margin:0;">' +
             escapeHtml(u.name || "") + (u.role === "admin" ? " · quản lý" : "") +
             (u.active === false ? " · đã khoá" : "") +
-            '<br>' + escapeHtml(whs) + '</div>' + (u.role === "admin" ? "" : '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.lookup ? " checked" : "") + ' onchange="setUserLookup(\'' + u.uid + '\', this.checked)"> 🔎 Xem tab Giá và Bình</label>') + '</td>' +
+            '<br>' + escapeHtml(whs) + '</div>' + (u.role === "admin" ? "" : '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.lookup ? " checked" : "") + ' onchange="setUserLookup(\'' + u.uid + '\', this.checked)"> 🔎 Xem tab Giá</label>' + '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.battery ? " checked" : "") + ' onchange="setUserBattery(\'' + u.uid + '\', this.checked)"> 🔋 Xem tab Bình</label>') + '</td>' +
           '<td style="font-size:12px;">' + pw + '</td>' +
           '<td style="white-space:nowrap;">' +
             '<button class="ghost" style="padding:5px 7px;font-size:12px;" onclick="toggleUserActive(\'' +
@@ -12426,6 +12428,10 @@ function askDeleteUser(uid){
   });
 }
 
+function setUserBattery(uid, on){
+  fbDb.collection("users").doc(uid).set({ battery: !!on }, { merge: true })
+    .then(loadUserList).catch(function(e){ cloudError(e, "quản lý người dùng"); });
+}
 function setUserLookup(uid, on){
   fbDb.collection("users").doc(uid).set({ lookup: !!on }, { merge: true })
     .then(loadUserList).catch(function(e){ cloudError(e, "quản lý người dùng"); });
@@ -12459,7 +12465,7 @@ function createStaffAccount(){
     var uid = cred.user.uid;
     return second.auth().signOut().then(function(){
       return fbDb.collection("users").doc(uid).set({
-        code: code, name: name, role: role, warehouses: whs, active: true, lookup: !!(document.getElementById("nuLookup") || {}).checked, at: Date.now(),
+        code: code, name: name, role: role, warehouses: whs, active: true, lookup: !!(document.getElementById("nuLookup") || {}).checked, battery: !!(document.getElementById("nuBattery") || {}).checked, at: Date.now(),
         pwd: pwd   // giữ lại để quản lý tra khi nhân viên quên (chỉ quản lý đọc được)
       });
     });
@@ -13468,7 +13474,7 @@ var editId = null, retState = null, openMap = {}, qTimer = null, dTimer = null, 
 function $(i){ return document.getElementById(i); }
 function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
 function norm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); }
-function can(){ return typeof lkCan === "function" && lkCan(); }
+function can(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.battery === true); }
 function isActive(){ var t = $("tab-acquy"); return !!(t && t.classList.contains("active")); }
 function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
 function flash(id, text, isErr, ms){
@@ -13865,7 +13871,7 @@ $("acqBulkLoad").onclick = function(){ $("acqBulkTa").value = XE247; flash("acqB
 /* ---------- Quyền + móc vào phần cũ ---------- */
 function applyPerm(){
   var ok = can(), b = $("acTabBtn");
-  if(b){ b.style.display = ok ? "" : "none"; if(b.parentNode) b.parentNode.classList.toggle("acq-five", ok); }
+  if(b){ b.style.display = ok ? "" : "none"; if(b.parentNode) b.parentNode.classList.toggle("acq-five", ok && typeof lkCan === "function" && lkCan()); }
 }
 window.acRender = render; window.acListen = listen; window.acApplyPerm = applyPerm;
 renderDoi();
