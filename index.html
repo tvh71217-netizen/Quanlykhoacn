@@ -8972,6 +8972,24 @@ function txBulkSugRender(inp){
 }
 /* Nhảy sang ô SL / Date: đi đúng đường "chạm vào ô" (nhả ô mã -> bàn phím hệ thống đóng -> mở bàn phím riêng),
    thay vì focus() thẳng làm iPhone nhả con trỏ rồi tự đóng luôn bàn phím. */
+/* Kéo khung cuộn của hộp nhập nhiều mã sao cho dòng `row` nằm sát phía trên vùng nhìn thấy
+   (dưới tiêu đề "Mã / SL / Date"), để thấy trọn ô Mã vừa nhảy tới, không bị bàn phím/thanh tổng che. */
+function txBulkScrollToRow(row){
+  if(!row) return;
+  let sc = row.parentElement;
+  while(sc && sc !== document.body){
+    let oy = getComputedStyle(sc).overflowY;
+    if((oy === "auto" || oy === "scroll") && sc.scrollHeight > sc.clientHeight + 1) break;
+    sc = sc.parentElement;
+  }
+  if(!sc || sc === document.body){
+    try{ row.scrollIntoView({ block: "start" }); }catch(e){}
+    return;
+  }
+  let rr = row.getBoundingClientRect(), cr = sc.getBoundingClientRect();
+  let target = sc.scrollTop + (rr.top - cr.top) - 8;
+  sc.scrollTo({ top: Math.max(0, target) });
+}
 function txBulkFocus(el){
   if(!el) return;
   if(window.kbOpenField && !el.classList.contains("c")){ window.kbOpenField(el); return; }
@@ -9033,8 +9051,12 @@ function txBulkSugPick(row, code){
       }
       let ci = nx.querySelector("input.c");
       try{ ci.focus(); }catch(e){}
-      try{ nx.scrollIntoView({ block: "nearest" }); }catch(e){}
-      [60, 200, 450].forEach(function(ms){ setTimeout(function(){ if(document.activeElement !== ci){ try{ ci.focus(); }catch(e){} } }, ms); });
+      txBulkScrollToRow(nx);
+      // Bàn phím đổi (số -> chữ) làm vùng nhìn thấy co giãn: kéo lại nhiều lần cho chắc dòng mới nằm trên cùng
+      [60, 200, 450, 800].forEach(function(ms){ setTimeout(function(){
+        if(document.activeElement !== ci){ try{ ci.focus(); }catch(e){} }
+        txBulkScrollToRow(nx);
+      }, ms); });
     }
   });
 })();
