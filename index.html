@@ -664,6 +664,64 @@ body.kb-open{padding-bottom:340px;}
   #tab-kho button.danger, #tab-kho button.edit-btn, #tab-kho .done-btn{padding:2px 7px !important;}
   #tab-kho .row-actions{gap:2px;}
   #tab-kho .brand-row td{padding-top:2px;padding-bottom:2px;}
+  /* ===== TAB BÌNH XE (tra cứu bình ắc quy) — mọi class đều có tiền tố acq- để không đụng phần cũ ===== */
+  .tab-btn[data-tab="tab-acquy"]{color:#0e7c86;}
+  .tab-btn[data-tab="tab-acquy"].active{background:#0e7c86;color:#fff;}
+  .tabs.acq-five{gap:4px;padding:4px;}
+  .tabs.acq-five .tab-btn{font-size:13px;padding:10px 2px;min-width:0;}
+  #tab-acquy .acq-sub{display:flex;gap:6px;margin-bottom:12px;}
+  #tab-acquy .acq-sub button{flex:1;background:#fff;border:1px solid var(--line);padding:9px 6px;font-size:14px;border-radius:9px;font-weight:600;cursor:pointer;color:#0e7c86;}
+  #tab-acquy .acq-sub button.on{background:#0e7c86;color:#fff;border-color:transparent;}
+  #tab-acquy .acq-lb{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px;font-weight:600;}
+  #tab-acquy .acq-lb:first-child{margin-top:0;}
+  #tab-acquy input,#tab-acquy textarea{width:100%;font-family:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px;}
+  #tab-acquy textarea{height:auto;min-height:90px;font-family:monospace;}
+  #tab-acquy input:focus,#tab-acquy textarea:focus{outline:2px solid #0e7c86;outline-offset:-1px;}
+  #tab-acquy #acqQ{border-radius:10px;padding:12px;}
+  #tab-acquy .acq-full{display:block;width:100%;margin-top:10px;padding:11px 14px;font-size:15px;font-weight:700;border-radius:6px;cursor:pointer;}
+  #tab-acquy button.primary.acq-full{background:#0e7c86;}
+  #tab-acquy .acq-msg{color:#0e7c86;font-size:14px;font-weight:600;margin-top:10px;min-height:18px;}
+  #tab-acquy .acq-msg.err{color:var(--danger);}
+  #tab-acquy .acq-cnt{display:inline-block;margin:10px 0;padding:3px 10px;background:#eceadf;border-radius:999px;font-size:12px;font-weight:700;}
+  #tab-acquy .acq-cnt:empty{display:none;}
+  #tab-acquy .acq-combo{position:relative;}
+  #tab-acquy .acq-combo input{padding-right:46px;}
+  #tab-acquy .acq-cbtn{position:absolute;right:4px;top:4px;width:38px;height:calc(100% - 8px);border:0;background:transparent;font-size:16px;color:#0e7c86;cursor:pointer;}
+  #tab-acquy .acq-cdrop{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.16);z-index:30;max-height:280px;overflow:auto;}
+  #tab-acquy .acq-cdrop .acq-opt{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:13px 14px;font-size:16px;font-family:inherit;text-align:left;background:#fff;color:var(--ink);border:0;border-bottom:1px solid var(--line);cursor:pointer;}
+  #tab-acquy .acq-cdrop .acq-opt.on{background:#e3f1f2;color:#0a5a62;font-weight:700;}
+  #tab-acquy .acq-cdrop .acq-opt small{color:var(--muted);font-weight:400;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:55%;}
+  #tab-acquy .acq-cdrop .acq-opt.add{color:#2b6cb0;font-weight:700;border-bottom:0;}
+  #tab-acquy .acq-item{padding:14px;margin-bottom:10px;}
+  #tab-acquy .acq-item b{font-size:16px;}
+  #tab-acquy .acq-yr{color:var(--muted);font-size:14px;}
+  #tab-acquy .acq-bat{display:inline-block;margin:8px 6px 0 0;background:#e3f1f2;color:#0a5a62;border:1.5px solid #0e7c86;border-radius:10px;padding:4px 12px;font-weight:800;font-size:15px;}
+  #tab-acquy .acq-note{background:#fbfaf5;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);font-size:14px;margin-top:8px;}
+  #tab-acquy .acq-hs{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px;}
+  #tab-acquy .acq-hrow{display:flex;gap:14px;align-items:flex-start;}
+  #tab-acquy .acq-hrow::after{content:"";flex:0 0 2px;}
+  #tab-acquy .acq-hmain{flex:0 0 100%;min-width:0;}
+  #tab-acquy .acq-acts{display:flex;flex-direction:column;gap:8px;flex:0 0 auto;}
+  #tab-acquy .acq-acts button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:8px 24px;min-width:96px;font-size:14px;cursor:pointer;}
+  #tab-acquy .acq-hintn{color:var(--muted);font-size:13px;margin-left:6px;}
+  #tab-acquy .acq-yrs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  #tab-acquy .acq-yl{border:1.5px solid #2b6cb0;background:#eaf1fa;color:#2b6cb0;border-radius:999px;padding:7px 16px;font-size:15px;font-weight:700;cursor:pointer;text-decoration:underline;}
+  #tab-acquy .acq-yl.on{background:#2b6cb0;color:#fff;text-decoration:none;}
+  #tab-acquy .acq-yrs + .acq-hs{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);}
+  #tab-acquy details summary{color:var(--muted);font-size:14px;padding:8px 2px;cursor:pointer;}
+  .acq-ovl{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:flex;align-items:flex-end;justify-content:center;}
+  .acq-sheet{background:#fff;width:100%;max-width:560px;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto;}
+  .acq-sheet h3{margin:0 0 2px;font-size:17px;}
+  .acq-sheet .acq-sub2{color:var(--muted);font-size:13px;margin-bottom:6px;}
+  .acq-dbtn{display:block;width:100%;text-align:left;padding:13px 14px;margin-top:8px;border:1px solid var(--line);background:#fff;border-radius:10px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;color:var(--ink);}
+  .acq-dbtn small{display:block;font-weight:400;color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere;}
+  .acq-dbtn.red{background:var(--danger);color:#fff;border-color:var(--danger);}
+  .acq-dbtn.red small{color:#fff;opacity:.9;}
+  .acq-dbtn.cancel{text-align:center;color:var(--muted);}
+  .acq-dbtn[disabled]{opacity:.45;}
+  .acq-chk{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;font-size:15px;cursor:pointer;}
+  .acq-chk input{width:22px;height:22px;padding:0;flex:0 0 auto;}
+  .acq-chk small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere;}
 </style>
 </head>
 <body>
@@ -700,7 +758,8 @@ body.kb-open{padding-bottom:340px;}
     <button class="tab-btn active" data-tab="tab-kho" onclick="switchTab('tab-kho')">Kho</button>
     <button class="tab-btn" data-tab="tab-search" onclick="switchTab('tab-search')">Tìm kiếm</button>
     <button class="tab-btn" data-tab="tab-tx" onclick="switchTab('tab-tx')">Nhập / Xuất</button>
-    <button class="tab-btn" id="lkTabBtn" data-tab="tab-lookup" style="display:none;" onclick="switchTab('tab-lookup')">Tra cứu</button>
+    <button class="tab-btn" id="lkTabBtn" data-tab="tab-lookup" style="display:none;" onclick="switchTab('tab-lookup')">Giá</button>
+    <button class="tab-btn" id="acTabBtn" data-tab="tab-acquy" style="display:none;" onclick="switchTab('tab-acquy')">Bình</button>
   </div>
 
   <!-- TAB: KHO -->
@@ -810,6 +869,62 @@ body.kb-open{padding-bottom:340px;}
 
       <div id="txFindResults" style="margin-top:8px;"></div>
     </div>
+  </div>
+
+  <!-- TAB: BÌNH XE — tra cứu bình ắc quy theo hãng / tên xe / đời (đồng bộ online, cùng quyền với tab Tra cứu) -->
+  <div class="tab" id="tab-acquy">
+    <div class="acq-sub">
+      <button type="button" id="acqT2" class="on">🔎 Tra cứu</button>
+      <button type="button" id="acqT1">✏️ Nhập</button>
+    </div>
+
+    <section id="acqP1" hidden>
+      <div class="card">
+        <label class="acq-lb" for="acqHang">Hãng xe</label>
+        <input id="acqHang" list="acqDlh" placeholder="VD: Toyota" autocomplete="off">
+        <datalist id="acqDlh"></datalist>
+        <label class="acq-lb" for="acqXe">Tên xe</label>
+        <input id="acqXe" placeholder="VD: Vios" autocomplete="off">
+        <label class="acq-lb" for="acqDoiNam">Đời</label>
+        <div class="acq-combo" id="acqDoiCombo">
+          <input id="acqDoiNam" placeholder="VD: 2019 hoặc 2018-2022" autocomplete="off">
+          <button type="button" class="acq-cbtn" id="acqDoiToggle" aria-label="Chọn đời khác / thêm đời">▾</button>
+          <div class="acq-cdrop" id="acqDoiDrop" hidden></div>
+        </div>
+        <label class="acq-lb" for="acqDoiBinh" id="acqDoiBinhLb">Bình của đời này (nhiều loại thì ngăn cách bằng dấu phẩy)</label>
+        <input id="acqDoiBinh" placeholder="VD: 45ah cọc lớn (45LS), 45ah cọc thấp (Din45)" autocomplete="off">
+        <label class="acq-lb" for="acqDoiGhichu">Ghi chú của đời này</label>
+        <input id="acqDoiGhichu" placeholder="Không bắt buộc" autocomplete="off">
+        <button type="button" class="ghost acq-full" id="acqDoiDel" hidden>Xoá đời này</button>
+        <button type="button" class="primary acq-full" id="acqSave">Lưu</button>
+        <button type="button" class="ghost acq-full" id="acqCancel" hidden>Huỷ sửa</button>
+        <div class="acq-msg" id="acqMsg"></div>
+      </div>
+      <details class="card" id="acqBulk">
+        <summary style="color:var(--ink);font-weight:700;padding:0;font-size:15px;">➕ Thêm nhiều xe cùng lúc</summary>
+        <label class="acq-lb">Mỗi dòng một xe: hãng, tên xe, đời, bình (đời và bình có thể để trống). Ngăn cách bằng dấu phẩy; xe dùng nhiều loại bình thì cứ thêm tiếp sau dấu phẩy.</label>
+        <textarea id="acqBulkTa" placeholder="Toyota, Vios, 2019, 45ah cọc lớn (45LS)&#10;Honda, City, 2018-2022, 45ah cọc thấp (Din45), 45ah cọc thuận (45RS)"></textarea>
+        <button type="button" class="ghost acq-full" id="acqBulkLoad">Điền sẵn danh sách hãng và xe từ acquy247.vn</button>
+        <button type="button" class="primary acq-full" id="acqBulkAdd">Thêm tất cả</button>
+        <div class="acq-msg" id="acqBulkMsg"></div>
+      </details>
+    </section>
+
+    <section id="acqP2">
+      <input id="acqQ" type="search" placeholder="Tìm theo hãng, tên xe, đời, bình…" autocomplete="off">
+      <div class="acq-cnt" id="acqCnt"></div>
+      <div class="acq-msg" id="acqQmsg" style="margin-top:0;"></div>
+      <div id="acqList"></div>
+      <details>
+        <summary>Sao lưu / khôi phục</summary>
+        <div class="card">
+          <textarea id="acqBk" placeholder="Dán dữ liệu sao lưu (từ app tra cứu cũ) vào đây rồi bấm Nạp"></textarea>
+          <button type="button" class="ghost acq-full" id="acqBkShow">Hiện dữ liệu để sao chép</button>
+          <button type="button" class="ghost acq-full" id="acqBkLoad">Nạp dữ liệu từ ô trên (thêm vào, không xoá cái đang có)</button>
+          <div class="acq-msg" id="acqBkMsg"></div>
+        </div>
+      </details>
+    </section>
   </div>
 
   <!-- TAB: TRA CỨU (chỉ quản lý + người được cấp quyền) -->
@@ -9721,6 +9836,10 @@ document.addEventListener("touchstart", function(){ _userTouching = true; }, { p
 document.addEventListener("touchend", function(){ setTimeout(function(){ _userTouching = false; }, 300); }, { passive: true, capture: true });
 function renderTabContent(id){
   if(typeof lkFloatSync === "function") lkFloatSync(id);
+  if(id === "tab-acquy"){
+    if(typeof acRender === "function") acRender();
+    return;
+  }
   if(id === "tab-lookup"){
     if(typeof renderLookup === "function") renderLookup();
     return;
@@ -11318,7 +11437,7 @@ function closeMainMenu(){
             <option value="admin">Quản lý</option>
           </select>
         </div>
-        <label class="hint" style="display:block;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="nuLookup"> 🔎 Cho xem tab Tra cứu</label>
+        <label class="hint" style="display:block;margin:10px 0 0;cursor:pointer;"><input type="checkbox" id="nuLookup"> 🔎 Cho xem tab Giá và Bình</label>
         <div class="hint" style="margin:10px 0 4px;">Được vào kho nào:</div>
         <div class="wh-check-list" id="nuWhList" style="max-height:150px;margin:0;"></div>
         <div id="nuMsg" class="hint" style="margin-top:8px;"></div>
@@ -11658,6 +11777,7 @@ function startCloudListeners(){
     });
   });
   if(typeof lkListen === "function") lkListen();
+  if(typeof acListen === "function") acListen();
   listenRetry("brands", function(onErr){
     fbDb.collection("settings").doc("brands").onSnapshot(function(d){
       _subRetry.brands = 0;
@@ -12266,7 +12386,7 @@ function loadUserList(){
           '<td><b>' + escapeHtml(u.code || "?") + '</b><div class="hint" style="margin:0;">' +
             escapeHtml(u.name || "") + (u.role === "admin" ? " · quản lý" : "") +
             (u.active === false ? " · đã khoá" : "") +
-            '<br>' + escapeHtml(whs) + '</div>' + (u.role === "admin" ? "" : '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.lookup ? " checked" : "") + ' onchange="setUserLookup(\'' + u.uid + '\', this.checked)"> 🔎 Xem tab Tra cứu</label>') + '</td>' +
+            '<br>' + escapeHtml(whs) + '</div>' + (u.role === "admin" ? "" : '<label class="hint" style="display:block;margin:4px 0 0;cursor:pointer;"><input type="checkbox"' + (u.lookup ? " checked" : "") + ' onchange="setUserLookup(\'' + u.uid + '\', this.checked)"> 🔎 Xem tab Giá và Bình</label>') + '</td>' +
           '<td style="font-size:12px;">' + pw + '</td>' +
           '<td style="white-space:nowrap;">' +
             '<button class="ghost" style="padding:5px 7px;font-size:12px;" onclick="toggleUserActive(\'' +
@@ -12748,6 +12868,7 @@ function lkIsAdmin(){ return lkCan(); }   // nhân viên có quyền Tra cứu c
 function lkCan(){ return typeof cloudUser !== "undefined" && !!cloudUser && (cloudUser.role === "admin" || cloudUser.lookup === true); }
 function lkApplyPerm(){
   var b = document.getElementById("lkTabBtn"); if(b) b.style.display = lkCan() ? "" : "none";
+  if(typeof acApplyPerm === "function") acApplyPerm();
   ["lkMiAdd", "lkExpBtn"].forEach(function(id){ var e = document.getElementById(id); if(e) e.style.display = lkIsAdmin() ? "" : "none"; });
   lkFloatSync(_curTab);
 }
@@ -13328,6 +13449,427 @@ function applyLocalBackup(key){
     alert("Đã nạp lại. Chờ chip chuyển sang ☁ đã đồng bộ rồi hãy thoát.");
   }, "Khôi phục");
 }
+</script>
+<script>
+/* ==================================================================
+   TAB BÌNH XE — tra cứu bình ắc quy theo hãng / tên xe / đời
+   Lưu online: MỘT tài liệu Firestore  settings/acquy  có dạng { v: { <idXe>: {hang, xe, doi:[...], ts} } }
+   - Mỗi lần mở / mỗi thay đổi của ai đó chỉ tốn 1 lượt đọc (không phải ~550 lượt như khi mỗi xe một tài liệu).
+   - Ghi bằng set(..., {merge:true}) theo từng xe -> hai máy sửa hai xe khác nhau không đè nhau.
+   - Cùng quyền với tab Tra cứu (quản lý + nhân viên được tick "Xem tab Tra cứu").
+   - Chữ dùng để tìm kiếm được chuẩn hoá SẴN một lần khi tải dữ liệu, và danh sách chỉ vẽ từng đợt 40 xe,
+     nên 550 xe (hay vài nghìn xe) gõ tìm vẫn mượt.
+   ================================================================== */
+(function(){
+var DOC = "acquy", PAGE = 40, MAX_BYTES = 900000;
+var items = [], byId = {}, groupTotal = 0, ready = false, listening = false, lastRaw = null, docBytes = 0;
+var editId = null, retState = null, openMap = {}, qTimer = null, dTimer = null, shown = PAGE;
+
+function $(i){ return document.getElementById(i); }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function norm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d"); }
+function can(){ return typeof lkCan === "function" && lkCan(); }
+function isActive(){ var t = $("tab-acquy"); return !!(t && t.classList.contains("active")); }
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+function flash(id, text, isErr, ms){
+  var el = $(id); if(!el) return;
+  el.textContent = text || ""; el.classList.toggle("err", !!isErr);
+  if(ms){ clearTimeout(qTimer); qTimer = setTimeout(function(){ el.textContent = ""; }, ms); }
+}
+
+/* ---------- Chuẩn hoá dữ liệu một xe (giữ đúng cách của app tra cứu cũ) ---------- */
+var YR = /^\d{4}(-\d{4})?$/;
+function yearsOf(nam){
+  var out = [];
+  String(nam||"").replace(/\s*[-–—]\s*/g,"-").split(/[,;]+/).forEach(function(p){
+    p = p.trim(); if(!p) return;
+    var t = p.split(/\s+/);
+    if(t.length > 1 && t.every(function(x){ return YR.test(x); })) out = out.concat(t); else out.push(p);
+  });
+  return out;
+}
+function binsOf(b){ return String(b||"").split(/\s*,\s*/).filter(Boolean); }
+function normItem(it){
+  var oldNote = String(it.ghichu||"").trim();
+  if(!Array.isArray(it.doi) || !it.doi.length){
+    var ys = yearsOf(it.nam), bs = binsOf(it.binh); if(!ys.length) ys = [""];
+    it.doi = ys.map(function(y,i){ return { nam:y, binh:(ys.length>1 && bs.length===ys.length) ? bs[i] : bs.join(", "), ghichu:oldNote }; });
+  }else{
+    it.doi = it.doi.map(function(d){
+      d = d || {};
+      return { nam:String(d.nam||"").trim(), binh:String(d.binh||"").trim(),
+               ghichu: d.ghichu===undefined ? oldNote : String(d.ghichu||"").trim() };
+    });
+  }
+  it.hang = String(it.hang||"").trim(); it.xe = String(it.xe||"").trim();
+  it.nam = it.doi.map(function(d){ return d.nam; }).filter(Boolean).join(", ");
+  var seen = {}, all = [];
+  it.doi.forEach(function(d){ binsOf(d.binh).forEach(function(b){ if(!seen[b]){ seen[b] = 1; all.push(b); } }); });
+  it.binh = all.join(", ");
+  var sn = {}, ns = [];
+  it.doi.forEach(function(d){ if(d.ghichu && !sn[d.ghichu]){ sn[d.ghichu] = 1; ns.push(d.ghichu); } });
+  it.ghichu = ns.join(" · ");
+  it._h = norm([it.hang, it.xe, it.nam, it.binh, it.ghichu].join(" "));   /* chữ tìm kiếm tính sẵn 1 lần */
+  return it;
+}
+function gkey(it){ return norm(it.hang) + "|" + norm(it.xe); }
+function reindex(){
+  byId = {}; var g = {};
+  items.forEach(function(it){ byId[it.id] = it; g[gkey(it)] = 1; });
+  groupTotal = Object.keys(g).length;
+  var set = {}; items.forEach(function(it){ if(it.hang) set[it.hang] = 1; });
+  $("acqDlh").innerHTML = Object.keys(set).sort().map(function(h){ return '<option value="'+esc(h)+'">'; }).join("");
+}
+function sortItems(){ items.sort(function(a,b){ return (b.ts||0) - (a.ts||0); }); }
+
+/* ---------- Đồng bộ online ---------- */
+function slim(it){
+  return { hang: it.hang, xe: it.xe, ts: it.ts || Date.now(),
+           doi: it.doi.map(function(d){ return { nam:d.nam, binh:d.binh, ghichu:d.ghichu||"" }; }) };
+}
+function write(vmap, errId){
+  if(typeof fbDb === "undefined" || !fbDb){ flash(errId||"acqQmsg","Chưa kết nối máy chủ — kiểm tra mạng.",true); return Promise.resolve(false); }
+  return fbDb.collection("settings").doc(DOC).set({ v: vmap }, { merge: true }).then(function(){ return true; }).catch(function(e){
+    if(typeof cloudError === "function") cloudError(e, "lưu bình xe");
+    var code = String(e && e.code || e || "");
+    var t = /permission-denied/.test(code)
+      ? "Chưa lưu được lên mạng: Firestore Rules chưa cho ghi vào settings/acquy."
+      : "Chưa lưu được lên mạng (" + code + ").";
+    flash(errId||"acqQmsg", t, true); flash("acqQmsg", t, true);
+    return false;
+  });
+}
+function fits(m){ return docBytes + JSON.stringify(m).length <= MAX_BYTES; }
+function delMany(ids){
+  var m = {}, F = firebase.firestore.FieldValue; ids.forEach(function(id){ m[id] = F.delete(); });
+  return write(m, "acqQmsg");
+}
+function load(v){
+  items = Object.keys(v).map(function(k){ var o = v[k] || {}; o.id = k; return normItem(o); }).filter(function(x){ return x.hang && x.xe; });
+  sortItems(); reindex();
+}
+function listen(){
+  if(listening || typeof listenRetry !== "function" || typeof fbDb === "undefined" || !fbDb) return;
+  listening = true;
+  listenRetry("acquy", function(onErr){
+    fbDb.collection("settings").doc(DOC).onSnapshot({ includeMetadataChanges: true }, function(d){
+      if(typeof _subRetry === "object") _subRetry.acquy = 0;
+      var v = (d.exists && d.data() && d.data().v) || {};
+      var raw = JSON.stringify(v);
+      if(typeof _pend === "object"){ _pend.acquy = !!d.metadata.hasPendingWrites; if(typeof refreshSyncChip === "function") refreshSyncChip(); }
+      if(raw === lastRaw && ready) return;          /* chỉ đổi trạng thái đồng bộ, dữ liệu y nguyên -> khỏi vẽ lại */
+      lastRaw = raw; docBytes = raw.length;
+      load(v); ready = true;
+      if(isActive()) render();
+    }, onErr);
+  });
+}
+
+/* ---------- Hai ngăn con: Tra cứu / Nhập ---------- */
+function sub(n){
+  $("acqP1").hidden = n !== 1; $("acqP2").hidden = n !== 2;
+  $("acqT1").classList.toggle("on", n === 1); $("acqT2").classList.toggle("on", n === 2);
+  if(n === 2) render();
+}
+$("acqT1").onclick = function(){ sub(1); };
+$("acqT2").onclick = function(){ sub(2); };
+
+/* ---------- Đời xe: mỗi đời một khối ---------- */
+var doiForm = [{nam:"",binh:"",ghichu:""}], doiCur = 0;
+function doiLabel(i){ return doiForm[i].nam || "(chưa nhập đời)"; }
+function renderDrop(){
+  $("acqDoiDrop").innerHTML = doiForm.map(function(c,i){
+    return '<button type="button" class="acq-opt'+(i===doiCur?' on':'')+'" data-i="'+i+'"><span>'+esc(doiLabel(i))+'</span>'+(c.binh?'<small>'+esc(c.binh)+'</small>':'')+'</button>';
+  }).join("") + '<button type="button" class="acq-opt add" data-add="1">＋ Thêm đời mới</button>';
+}
+function openDrop(on){ $("acqDoiDrop").hidden = !on; $("acqDoiToggle").textContent = on ? "▴" : "▾"; if(on) renderDrop(); }
+function binhLabel(nam){
+  $("acqDoiBinhLb").textContent = "Bình của " + (nam ? "đời " + nam : (doiForm.length > 1 ? "đời " + (doiCur+1) : "đời này")) + " (nhiều loại thì ngăn cách bằng dấu phẩy)";
+}
+function renderDoi(){
+  if(doiCur >= doiForm.length) doiCur = doiForm.length - 1; if(doiCur < 0) doiCur = 0;
+  var c = doiForm[doiCur];
+  $("acqDoiNam").value = c.nam; $("acqDoiBinh").value = c.binh; $("acqDoiGhichu").value = c.ghichu || "";
+  binhLabel(c.nam); $("acqDoiDel").hidden = doiForm.length < 2; openDrop(false);
+}
+$("acqDoiNam").oninput = function(){ doiForm[doiCur].nam = this.value; binhLabel(this.value.trim()); if(!$("acqDoiDrop").hidden) renderDrop(); };
+$("acqDoiBinh").oninput = function(){ doiForm[doiCur].binh = this.value; if(!$("acqDoiDrop").hidden) renderDrop(); };
+$("acqDoiGhichu").oninput = function(){ doiForm[doiCur].ghichu = this.value; };
+$("acqDoiToggle").onclick = function(){ openDrop($("acqDoiDrop").hidden); };
+$("acqDoiDrop").onclick = function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  if(b.dataset.add){ doiForm.push({nam:"",binh:"",ghichu:""}); doiCur = doiForm.length - 1; renderDoi(); $("acqDoiNam").focus(); return; }
+  doiCur = +b.dataset.i; renderDoi();
+};
+$("acqDoiDel").onclick = function(){
+  doiForm.splice(doiCur, 1); if(!doiForm.length) doiForm = [{nam:"",binh:"",ghichu:""}];
+  doiCur = Math.max(0, doiCur - 1); renderDoi();
+};
+document.addEventListener("click", function(ev){ if(!$("acqDoiDrop").hidden && !$("acqDoiCombo").contains(ev.target)) openDrop(false); });
+function clearForm(){
+  $("acqHang").value = ""; $("acqXe").value = "";
+  doiForm = [{nam:"",binh:"",ghichu:""}]; doiCur = 0; renderDoi();
+  editId = null; $("acqCancel").hidden = true; $("acqSave").textContent = "Lưu";
+}
+
+/* ---------- Lưu / sửa ---------- */
+function goBack(back, id, msg){
+  var it = byId[id];
+  if(it){
+    var ls = linksOf(it), k = back.k;
+    if(!ls.some(function(l){ return l.key === k; })) k = ls[0].key;
+    openMap[gkey(it)] = k;
+  }
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  sub(2); window.scrollTo(0, back.y); setTimeout(function(){ window.scrollTo(0, back.y); }, 80);
+  flash("acqQmsg", msg || "", false, msg ? 2500 : 0);
+}
+$("acqSave").onclick = function(){
+  if(!can()) return;
+  var d = { hang: $("acqHang").value.trim(), xe: $("acqXe").value.trim(),
+    doi: doiForm.map(function(x){ return { nam:x.nam.trim(), binh:x.binh.trim(), ghichu:(x.ghichu||"").trim() }; })
+                .filter(function(x){ return x.nam || x.binh || x.ghichu; }) };
+  normItem(d);
+  if(!d.hang || !d.xe){ flash("acqMsg","Cần nhập ít nhất hãng và tên xe.",true); return; }
+  var wasEdit = !!editId, back = retState, savedId = editId;
+  if(wasEdit && byId[editId]){ d.id = editId; d.ts = byId[editId].ts || Date.now(); }
+  else{ d.id = newId(); d.ts = Date.now(); wasEdit = wasEdit && !!byId[savedId]; }
+  var sm = {}; sm[d.id] = slim(d);
+  if(!fits(sm)){ flash("acqMsg","Dữ liệu đã gần chạm giới hạn 1MB của một tài liệu Firestore — báo người làm app để tách ra.",true); return; }
+  /* cập nhật ngay trên máy này (không chờ mạng), rồi gửi lên */
+  var at = items.findIndex(function(x){ return x.id === d.id; });
+  if(at >= 0) items[at] = d; else items.unshift(d);
+  reindex();
+  write(sm, "acqMsg");
+  if(wasEdit){ flash("acqMsg",""); }
+  else flash("acqMsg","Đã lưu.");
+  if(wasEdit && back){ clearForm(); retState = null; goBack(back, savedId, "Đã cập nhật."); return; }
+  var keep = $("acqHang").value; clearForm(); $("acqHang").value = wasEdit ? "" : keep; $("acqHang").focus();
+};
+$("acqCancel").onclick = function(){
+  var back = retState, id = editId;
+  clearForm(); flash("acqMsg",""); retState = null;
+  if(back) goBack(back, id, "");
+};
+
+/* ---------- Tìm kiếm & vẽ danh sách ---------- */
+function yearMatch(range, y){
+  var m = String(range).match(/(\d{4})\D+(\d{4})/);
+  return m ? (+y >= +m[1] && +y <= +m[2]) : false;
+}
+function linksOf(it){
+  var dd = it.doi && it.doi.length ? it.doi : [{nam:"",binh:"",ghichu:""}];
+  return dd.map(function(d,i){ return { it:it, idx:i, year:d.nam||"", key:it.id+"#"+i, n:dd.length, bins:binsOf(d.binh), note:d.ghichu||"" }; });
+}
+function yk(l){ var m = String(l.year||"").match(/\d{4}/); return m ? +m[0] : 99999; }
+function detail(l, head){
+  var it = l.it;
+  return '<div class="acq-hs"><div class="acq-hrow"><div class="acq-hmain">' + (head||"") +
+    l.bins.map(function(b){ return '<span class="acq-bat">'+esc(b)+'</span>'; }).join(" ") +
+    (l.note ? '<div class="acq-note">'+esc(l.note)+'</div>' : "") +
+    '</div><div class="acq-acts"><button data-e="'+it.id+'" data-k="'+l.key+'">Sửa</button><button data-d="'+it.id+'" data-k="'+l.key+'">Xoá</button></div></div></div>';
+}
+function render(){
+  var box = $("acqList"); if(!box) return;
+  if(!can()){ $("acqCnt").textContent = ""; box.innerHTML = '<div class="empty">Bạn chưa được cấp quyền xem mục này.</div>'; return; }
+  if(!ready){ $("acqCnt").textContent = ""; box.innerHTML = '<div class="empty">⏳ Đang tải dữ liệu…</div>'; return; }
+  var q = $("acqQ").value.trim(), words = norm(q).split(/\s+/).filter(Boolean);
+  var yw = words.filter(function(w){ return /^\d{4}$/.test(w); });
+  var res = !words.length ? items : items.filter(function(it){
+    return words.every(function(w){
+      if(it._h.indexOf(w) > -1) return true;
+      return /^\d{4}$/.test(w) && it.doi.some(function(d){ return yearMatch(d.nam, w); });
+    });
+  });
+  var groups = [], gm = {};
+  res.forEach(function(it){
+    var k = gkey(it), ls = linksOf(it);
+    if(yw.length){
+      var m = ls.filter(function(l){ return yw.every(function(w){ return norm(l.year).indexOf(w) > -1 || yearMatch(l.year, w); }); });
+      if(m.length) ls = m;
+    }
+    if(!gm[k]){ gm[k] = { k:k, hang:it.hang, xe:it.xe, links:[] }; groups.push(gm[k]); }
+    gm[k].links = gm[k].links.concat(ls);
+  });
+  $("acqCnt").textContent = items.length ? groups.length + " / " + groupTotal + " kết quả" : "";
+  if(!items.length){ box.innerHTML = '<div class="empty">Chưa có dữ liệu. Qua ngăn Nhập để thêm xe đầu tiên.</div>'; return; }
+  if(!res.length){ box.innerHTML = '<div class="empty">Không tìm thấy.</div>'; return; }
+  var part = groups.slice(0, shown);
+  var out = part.map(function(g){
+    g.links.sort(function(a,b){ return yk(a) - yk(b); });
+    var title = "<b>" + esc(g.hang) + " " + esc(g.xe) + "</b>";
+    if(g.links.length === 1){
+      var l = g.links[0];
+      return '<div class="card acq-item">' + detail(l, title + (l.year ? ' <span class="acq-yr">'+esc(l.year)+'</span>' : "") + "<br>") + "</div>";
+    }
+    var op = openMap[g.k], cur = null;
+    var h = '<div class="card acq-item">' + title + '<span class="acq-hintn">' + g.links.length + ' đời · bấm vào đời để xem bình</span><div class="acq-yrs">' +
+      g.links.map(function(l){
+        var on = op === l.key; if(on) cur = l;
+        return '<button type="button" class="acq-yl'+(on?' on':'')+'" data-y="'+l.key+'" data-g="'+esc(g.k)+'">'+esc(l.year||"Chưa rõ đời")+'</button>';
+      }).join("") + "</div>";
+    return h + (cur ? detail(cur) : "") + "</div>";
+  }).join("");
+  if(groups.length > shown) out += '<button type="button" class="ghost acq-full" data-more="1">Hiện thêm ' + Math.min(PAGE, groups.length - shown) + ' xe (còn ' + (groups.length - shown) + ')</button>';
+  box.innerHTML = out;
+}
+$("acqQ").oninput = function(){ clearTimeout(dTimer); dTimer = setTimeout(function(){ shown = PAGE; render(); }, 120); };
+
+/* ---------- Hộp thoại xoá: một đời / nhiều đời / cả xe ---------- */
+function doDelete(id, idxs, msg){
+  var it = byId[id]; if(!it) return;
+  var y = window.scrollY, keep = it.doi.filter(function(d,i){ return idxs.indexOf(i) < 0; });
+  if(!keep.length){
+    items = items.filter(function(x){ return x.id !== id; }); reindex(); delMany([id]);
+  }else{
+    it.doi = keep; normItem(it); reindex();
+    var dm = {}; dm[id] = slim(it); write(dm, "acqQmsg");
+  }
+  Object.keys(openMap).forEach(function(g){ if(String(openMap[g]).indexOf(id + "#") === 0) delete openMap[g]; });
+  var ov = $("acqDelOv"); if(ov) ov.remove();
+  render(); window.scrollTo(0, y);
+  flash("acqQmsg", msg, false, 2500);
+}
+function openDelDialog(id, key){
+  var it = byId[id]; if(!it) return;
+  var n = it.doi.length, cur = Math.min(+(String(key||"").split("#")[1]) || 0, n - 1);
+  var name = esc(it.hang + " " + it.xe);
+  function lbl(d,i){ return esc(d.nam || ("Đời " + (i+1) + " (chưa ghi năm)")); }
+  var old = $("acqDelOv"); if(old) old.remove();
+  var ov = document.createElement("div"); ov.id = "acqDelOv"; ov.className = "acq-ovl"; document.body.appendChild(ov);
+  function close(){ ov.remove(); }
+  ov.onclick = function(ev){ if(ev.target === ov) close(); };
+  function menu(){
+    var h = '<div class="acq-sheet"><h3>Xoá ' + name + '</h3>';
+    if(n > 1){
+      var c = it.doi[cur];
+      h += '<div class="acq-sub2">Xe này có ' + n + ' đời. Bạn muốn xoá gì?</div>' +
+        '<button type="button" class="acq-dbtn" data-a="one">Xoá riêng đời ' + lbl(c,cur) + '<small>Các đời còn lại giữ nguyên</small></button>' +
+        '<button type="button" class="acq-dbtn" data-a="multi">Xoá nhiều đời…<small>Chọn những đời cần xoá</small></button>' +
+        '<button type="button" class="acq-dbtn red" data-a="all">Xoá luôn cả xe<small>Xoá hết ' + n + ' đời và dòng xe này</small></button>';
+    }else{
+      h += '<div class="acq-sub2">Xe này chỉ có 1 đời' + (it.doi[0].nam ? " (" + esc(it.doi[0].nam) + ")" : "") + '.</div>' +
+        '<button type="button" class="acq-dbtn red" data-a="all">Xoá xe này<small>Xoá luôn dòng xe</small></button>';
+    }
+    ov.innerHTML = h + '<button type="button" class="acq-dbtn cancel" data-a="x">Huỷ</button></div>';
+  }
+  function multi(){
+    ov.innerHTML = '<div class="acq-sheet"><h3>Chọn các đời cần xoá</h3><div class="acq-sub2">' + name + '</div>' +
+      it.doi.map(function(d,i){ return '<label class="acq-chk"><input type="checkbox" data-i="'+i+'"><span>'+lbl(d,i)+(d.binh?'<small>'+esc(d.binh)+'</small>':'')+'</span></label>'; }).join("") +
+      '<button type="button" class="acq-dbtn red" id="acqDelSel" data-a="sel" disabled>Xoá các đời đã chọn</button>' +
+      '<button type="button" class="acq-dbtn cancel" data-a="back">Quay lại</button></div>';
+  }
+  ov.onchange = function(ev){
+    if(!ev.target.matches("input[type=checkbox]")) return;
+    var k = ov.querySelectorAll("input:checked").length, btn = $("acqDelSel");
+    btn.disabled = !k;
+    btn.textContent = !k ? "Xoá các đời đã chọn" : (k === n ? "Xoá luôn cả xe (" + k + " đời)" : "Xoá " + k + " đời đã chọn");
+  };
+  ov.addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-a]"); if(!b || b.disabled) return;
+    var a = b.dataset.a;
+    if(a === "x") close();
+    else if(a === "back") menu();
+    else if(a === "multi") multi();
+    else if(a === "one") doDelete(id, [cur], "Đã xoá đời " + (it.doi[cur].nam || (cur+1)) + ".");
+    else if(a === "all") doDelete(id, it.doi.map(function(d,i){ return i; }), "Đã xoá " + it.hang + " " + it.xe + ".");
+    else if(a === "sel"){
+      var idxs = [].map.call(ov.querySelectorAll("input:checked"), function(x){ return +x.dataset.i; });
+      doDelete(id, idxs, idxs.length === n ? "Đã xoá " + it.hang + " " + it.xe + "." : "Đã xoá " + idxs.length + " đời.");
+    }
+  });
+  menu();
+}
+$("acqList").onclick = function(ev){
+  var b = ev.target.closest("button"); if(!b) return;
+  if(b.dataset.more){ var y0 = window.scrollY; shown += PAGE; render(); window.scrollTo(0, y0); return; }
+  if(b.dataset.y){
+    var y = window.scrollY, g = b.dataset.g;
+    if(openMap[g] === b.dataset.y) delete openMap[g]; else openMap[g] = b.dataset.y;
+    render(); window.scrollTo(0, y); return;
+  }
+  if(!can()) return;
+  if(b.dataset.d){ openDelDialog(b.dataset.d, b.dataset.k); }
+  else if(b.dataset.e){
+    var it = byId[b.dataset.e]; if(!it) return;
+    retState = { y: window.scrollY, id: it.id, k: b.dataset.k };
+    $("acqHang").value = it.hang; $("acqXe").value = it.xe;
+    doiForm = it.doi.map(function(x){ return { nam:x.nam, binh:x.binh, ghichu:x.ghichu||"" }; });
+    doiCur = Math.min(+(String(b.dataset.k||"").split("#")[1]) || 0, doiForm.length - 1); renderDoi();
+    editId = it.id; $("acqCancel").hidden = false; $("acqSave").textContent = "Cập nhật"; flash("acqMsg","");
+    sub(1); window.scrollTo(0, 0);
+  }
+};
+
+/* ---------- Sao lưu / khôi phục (nạp THÊM vào, không xoá dữ liệu đang có) ---------- */
+$("acqBkShow").onclick = function(){
+  $("acqBk").value = JSON.stringify(items.map(function(it){ var o = {}; Object.keys(it).forEach(function(k){ if(k !== "_h") o[k] = it[k]; }); return o; }));
+  $("acqBk").select();
+};
+function dupKey(o){ return norm([o.hang, o.xe, o.nam, o.binh].join("|")); }
+function addBatch(list, errId){
+  /* list: các xe đã normItem, chưa có id. Bỏ xe trùng, cập nhật trên máy ngay, rồi ghi MỘT lần lên mạng. */
+  var seen = {}, dup = 0, base = Date.now(), add = [];
+  items.forEach(function(it){ seen[dupKey(it)] = 1; });
+  list.forEach(function(o){
+    var k = dupKey(o);
+    if(seen[k]){ dup++; return; }
+    seen[k] = 1;
+    if(!o.id || !/^[A-Za-z0-9_-]{1,40}$/.test(o.id) || byId[o.id]) o.id = newId() + add.length.toString(36);
+    o.ts = base - add.length;           /* giữ đúng thứ tự dòng khi thêm */
+    add.push(o);
+  });
+  if(!add.length) return { added:0, dup:dup };
+  var m = {}; add.forEach(function(o){ m[o.id] = slim(o); });
+  if(!fits(m)) return { added:0, dup:dup, tooBig:true };
+  items = add.concat(items); sortItems(); reindex();
+  write(m, errId);
+  return { added:add.length, dup:dup };
+}
+$("acqBkLoad").onclick = function(){
+  if(!can()) return;
+  var a;
+  try{ a = JSON.parse($("acqBk").value); if(!Array.isArray(a)) throw 0; }
+  catch(e){ flash("acqBkMsg","Dữ liệu không hợp lệ.",true); return; }
+  var list = a.filter(function(x){ return x && x.hang && x.xe; }).map(function(x){ return normItem(x); });
+  if(!list.length){ flash("acqBkMsg","Không có xe nào trong dữ liệu này.",true); return; }
+  askConfirm("Nạp " + list.length + " xe vào tab Bình xe (dùng chung cho mọi máy)?\nXe trùng sẽ được bỏ qua, dữ liệu đang có không bị xoá.", function(){
+    var r = addBatch(list, "acqBkMsg");
+    if(r.tooBig){ flash("acqBkMsg","Dữ liệu quá lớn so với giới hạn 1MB của một tài liệu Firestore.",true); return; }
+    $("acqBk").value = "";
+    flash("acqBkMsg","Đã nạp " + r.added + " xe." + (r.dup ? " Bỏ qua " + r.dup + " xe trùng." : ""));
+    render();
+  }, "Nạp");
+};
+
+/* ---------- Thêm nhiều xe cùng lúc ---------- */
+$("acqBulkAdd").onclick = function(){
+  if(!can()) return;
+  var bad = [], ok = [];
+  $("acqBulkTa").value.split(/\r?\n/).forEach(function(l){
+    if(!l.trim()) return;
+    var f = l.split(/\s*[,\t|;]\s*/).map(function(x){ return x.trim(); });
+    if(f.length < 2 || !f[0] || !f[1]){ bad.push(l); return; }
+    ok.push(normItem({ hang:f[0], xe:f[1], nam:f[2]||"", binh:f.slice(3).join(", "), ghichu:"" }));
+  });
+  var tail = bad.length ? " " + bad.length + " dòng thiếu hãng hoặc tên xe nên được giữ lại để sửa." : "";
+  if(!ok.length){ $("acqBulkTa").value = bad.join("\n"); flash("acqBulkMsg","Chưa thêm xe nào." + tail); return; }
+  var r = addBatch(ok, "acqBulkMsg");
+  if(r.tooBig){ flash("acqBulkMsg","Dữ liệu quá lớn so với giới hạn 1MB của một tài liệu Firestore.",true); return; }
+  $("acqBulkTa").value = bad.join("\n");
+  flash("acqBulkMsg", (r.added ? "Đã thêm " + r.added + " xe." : "Chưa thêm xe nào.") + (r.dup ? " Bỏ qua " + r.dup + " dòng trùng." : "") + tail);
+};
+var XE247="Audi, A1\nAudi, A3\nAudi, A4\nAudi, A5\nAudi, A6\nAudi, A7\nAudi, A8\nAudi, Q2\nAudi, Q3\nAudi, Q5\nAudi, Q7\nAudi, Q8\nAudi, TT\nAudi, RS3\nAudi, RS4\nBentley, Bentayga\nBentley, Continental GT\nBentley, Flying Spur\nBentley, Mulsanne\nBYD, Atto 2 (xe điện)\nBYD, Atto 3 (xe điện)\nBYD, Sealion 6 (PHEV)\nBYD, Sealion 8 (xe điện)\nBYD, M6 (xe điện)\nBYD, M9 (PHEV)\nBYD, Han (xe điện)\nBYD, Seal 5 (PHEV)\nBYD, Seal (xe điện)\nBYD, Dolphin (xe điện)\nBMW, 116i\nBMW, 128i\nBMW, 135i\nBMW, 218i\nBMW, 318i\nBMW, 320i\nBMW, 325i\nBMW, 328i\nBMW, 428i Coupe\nBMW, 428i Convertible\nBMW, 520i\nBMW, 523i\nBMW, 525i\nBMW, 528i\nBMW, 530i\nBMW, 535i\nBMW, 640i\nBMW, 730i\nBMW, 740i\nBMW, 750i\nBMW, 760i\nBMW, M3\nBMW, M5\nBMW, Mini Cooper\nBMW, X1\nBMW, X2\nBMW, X3\nBMW, X4\nBMW, X5\nBMW, X6\nBMW, X7\nBMW, Z4\nJaguar, F-Pace\nJaguar, F-Type\nJaguar, E-Pace\nJaguar, I-Pace\nJaguar, XF\nJaguar, XE\nJaguar, XJ\nCadillac, Escalade\nCadillac, SRX4\nCadillac, STS\nChevrolet, Aveo\nChevrolet, Captiva\nChevrolet, Colorado\nChevrolet, Cruze\nChevrolet, Lacetti\nChevrolet, Lacetti CDX\nChevrolet, Orlando\nChevrolet, Silverado\nChevrolet, Spark\nChevrolet, Traiblazer\nChevrolet, Trax\nChevrolet, Vivant\nFord, Ecosport\nFord, Escape\nFord, Everest máy xăng\nFord, Everest máy dầu\nFord, Explorer\nFord, F150\nFord, Fiesta\nFord, Focus 1.6\nFord, Focus 1.8\nFord, Focus 2.0\nFord, Focus 1.5 Ecoboost\nFord, Laser\nFord, Mondeo\nFord, Ranger 2.2\nFord, Ranger 2.0\nFord, Ranger Wildtrak 3.2\nFord, Ranger 2.5\nFord, Transit\nFord, Tourneo\nFord, Territory\nGeely, Coolray\nGeely, EX2 (xe điện)\nGeely, EX5 EM-i (PHEV)\nGeely, Okavango\nGeely, Monjaro\nGeely, EX5 (xe điện)\nHonda, Accord\nHonda, BRV\nHonda, Brio\nHonda, City\nHonda, Civic\nHonda, CRV Hybrid\nHonda, CRV 1.5\nHonda, CRV 2.0\nHonda, CRV 2.4\nHonda, Fit\nHonda, HR-V\nHonda, Jazz\nHonda, Odyssey\nHyundai, Venue\nHyundai, Accent\nHyundai, Avante\nHyundai, Azera\nHyundai, Creta\nHyundai, Elantra\nHyundai, Custin\nHyundai, Eon\nHyundai, Equus\nHyundai, Galloper\nHyundai, Genesis\nHyundai, Getz\nHyundai, i10\nHyundai, i20\nHyundai, i30\nHyundai, Kona\nHyundai, Palisade\nHyundai, Santafe máy xăng\nHyundai, Santafe máy dầu\nHyundai, Solati\nHyundai, Sonata\nHyundai, Starex\nHyundai, Stargazer\nHyundai, Tucson máy xăng\nHyundai, Tucson máy dầu\nHyundai, Veloster\nHyundai, Veracruz\nHyundai, Verna\nIsuzu, Dmax\nIsuzu, Hi Lander\nIsuzu, MU-X\nIsuzu, Trooper\nKia, Carens máy xăng\nKia, Carens máy dầu\nKia, Carnival\nKia, Cerato\nKia, CD5\nKia, Forte\nKia, K3\nKia, K5\nKia, Morning\nKia, Optima (K5)\nKia, Pregio\nKia, Quoris (K9)\nKia, Ray\nKia, Rio\nKia, Rondo\nKia, Sedona máy xăng\nKia, Sedona máy dầu\nKia, Seltos\nKia, Soluto\nKia, Sonet\nKia, Soul\nKia, Sorento máy xăng\nKia, Sorento máy dầu\nKia, Sorento Hybrid\nKia, Spectra\nKia, Sportage\nLand Rover, Range Rover Evoque\nLand Rover, Range Rover Autobiography\nLand Rover, Range Rover Sport\nLand Rover, Range Rover Supercharged\nLand Rover, Range Rover Velar\nLand Rover, Range Rover Vogue\nLand Rover, Defender\nLand Rover, Discovery\nLand Rover, Freelander 2\nLexus, LX600\nLexus, NX350\nLexus, ES250\nLexus, GX550\nLexus, LM350\nLexus, ES300h\nLexus, ES350\nLexus, GX460\nLexus, GX470\nLexus, GX570\nLexus, GS 200t\nLexus, GS300\nLexus, GS350\nLexus, IS250C\nLexus, LX470\nLexus, LX570\nLexus, LS400\nLexus, LS460\nLexus, LS460L\nLexus, LS500\nLexus, LS600hL\nLexus, NX200t\nLexus, NX300\nLexus, RC200t\nLexus, RX 200t\nLexus, RX300\nLexus, RX330\nLexus, RX350\nLexus, RX 400h\nLexus, RX450h\nLincoln, Continental\nLincoln, Navigator\nLincoln, Nautilus\nLincoln, MKT\nLincoln, MKZ\nMazda, CX-30\nMazda, 2\nMazda, 3\nMazda, 5\nMazda, 6\nMazda, CX-3\nMazda, CX-5\nMazda, CX-7\nMazda, CX8\nMazda, CX-9\nMazda, MX5\nMazda, BT50\nMazda, 323\nMazda, 626\nMazda, Premacy\nLynk & Co, 01\nLynk & Co, 03+\nLynk & Co, 08 (PHEV)\nLynk & Co, 05\nLynk & Co, 06\nLynk & Co, 09 (MHEV)\nLynk & Co, 900 (PHEV)\nMercedes, A150\nMercedes, A250\nMercedes, A200\nMercedes, C180\nMercedes, C200\nMercedes, C230\nMercedes, C240\nMercedes, C250\nMercedes, C280\nMercedes, C300\nMercedes, E200\nMercedes, E240\nMercedes, E250\nMercedes, E280\nMercedes, E300\nMercedes, E400\nMercedes, G63 AMG\nMercedes, G550\nMercedes, R300\nMercedes, R350\nMercedes, R500\nMercedes, S400\nMercedes, S500\nMercedes, S550 AMG\nMercedes, S600L\nMercedes, Maybach\nMercedes, SL65\nMercedes, CLA200\nMercedes, CLA250\nMercedes, CLA45 AMG\nMercedes, CLS63 AMG\nMercedes, CLS350\nMercedes, GLA 200\nMercedes, GLA 250\nMercedes, GLA 45 AMG\nMercedes, GLB 200\nMercedes, GLK 220 máy dầu\nMercedes, GLK 250\nMercedes, GLK 300\nMercedes, GLK 320 máy dầu\nMercedes, GLC200\nMercedes, GLC 250\nMercedes, GLC 300\nMercedes, GLE 400\nMercedes, GLE 450\nMercedes, ML320\nMercedes, ML250\nMercedes, ML350\nMercedes, GLS 350 diesel\nMercedes, GLS 400\nMercedes, GLS 500\nMercedes, GLS 63\nMercedes, GL320 máy dầu\nMercedes, GL350\nMercedes, GL400\nMercedes, GL450\nMercedes, GL500\nMercedes, GL550\nMercedes, SLK 350\nMercedes, Sprinter\nMercedes, V250\nMercedes, V220 diesel\nMercedes, Smart fortwo\nMG, MG5\nMG, MG7\nMG, ZS\nMG, HS\nMG, RX5\nMitsubishi, Destinator\nMitsubishi, Attrage\nMitsubishi, Grandis\nMitsubishi, Jolie\nMitsubishi, Lancer\nMitsubishi, Mirage\nMitsubishi, Outlander\nMitsubishi, Pajero Sport\nMitsubishi, Pajero\nMitsubishi, Triton\nMitsubishi, Xpander Cross\nMitsubishi, Xpander\nMitsubishi, Zinger\nMitsubishi, XForce\nMaserati, Levante\nMaserati, Ghibli\nMaserati, Quattroporte\nMaserati, Granturismo\nNissan, Kicks e-Power\nNissan, Almera\nNissan, Juke\nNissan, Grand Livina\nNissan, Murano\nNissan, Navara\nNissan, Qashqai\nNissan, Rogue\nNissan, Sunny\nNissan, Teana\nNissan, Terra\nNissan, Tiida\nNissan, X-trail\nNissan, Urvan\nNissan, 370Z\nInfiniti, QX80\nPorsche, 911\nPorsche, Cayenne\nPorsche, Cayman\nPorsche, Macan\nPorsche, Panamera\nPeugeot, 208\nPeugeot, 308\nPeugeot, 408\nPeugeot, 508\nPeugeot, 2008\nPeugeot, 3008\nPeugeot, 5008\nPeugeot, Traveller\nPeugeot, RCZ\nRenault, Clio\nRenault, Duster\nRenault, Fluence\nRenault, Koleos\nRenault, Latitude\nRenault, Megane\nSamsung, QM3\nSamsung, QM5\nSamsung, SM3\nSamsung, SM5\nSamsung, SM7\nRolls-Royce, Cullinan\nRolls-Royce, Ghost\nRolls-Royce, Phantom\nRolls-Royce, Wraith\nSkoda, Karoq\nSkoda, Kodiaq\nSsangyong, Actyon\nSsangyong, Korando\nSsangyong, Musso\nSsangyong, Rexton\nSsangyong, Stavic\nSubaru, BRZ (Toyota 86)\nSubaru, Forester\nSubaru, Crosstrek\nSubaru, Legacy\nSubaru, Levorg\nSubaru, Outback\nSubaru, XV\nSubaru, WRX\nSuzuki, Jimny\nSuzuki, APV\nSuzuki, Celerio\nSuzuki, Ciaz\nSuzuki, Ertiga\nSuzuki, Swift\nSuzuki, Vitara\nSuzuki, XL7\nSuzuki, Blind Van\nSuzuki, Super Carry Pro 7 tạ\nSuzuki, Super Carry Truck 5 tạ\nSuzuki, Wagon+\nSuzuki, Window Van\nToyota, Alphard\nToyota, Avanza\nToyota, Corolla Altis\nToyota, Corolla Altis (2003-2007)\nToyota, Altis 2022+\nToyota, Corolla Cross\nToyota, Camry 2.0\nToyota, Camry 2.4\nToyota, Camry 2.5\nToyota, Camry 3.0\nToyota, Camry 3.5\nToyota, Camry Hybrid\nToyota, Fortuner máy xăng\nToyota, Fortuner máy dầu\nToyota, Hiace máy xăng\nToyota, Hiace máy dầu\nToyota, Highlander\nToyota, Hilux\nToyota, Innova\nToyota, Land Cruiser\nToyota, Prado\nToyota, Previa\nToyota, Rav4\nToyota, Rush\nToyota, Raize\nToyota, Venza\nToyota, Vios\nToyota, Veloz\nToyota, Wigo\nToyota, Yaris\nToyota, Yaris Cross\nToyota, Zace\nToyota, Crown\nToyota, FJ Cruiser\nToyota, MR2\nToyota, Yago\nVolkswagen, Teramont\nVolkswagen, Beetle\nVolkswagen, Passat CC\nVolkswagen, Sharan\nVolkswagen, Polo\nVolkswagen, Scirocco\nVolkswagen, Tiguan\nVolkswagen, Touareg\nVolkswagen, T Cross\nVolkswagen, Viloran\nVinfast, Limo Green (xe điện)\nVinfast, Minio Green (xe điện)\nVinfast, MPV7 (xe điện)\nVinfast, Fadil\nVinfast, President\nVinfast, e34 (xe điện)\nVinfast, VF3 (xe điện)\nVinfast, VF6 (xe điện)\nVinfast, VF7 (xe điện)\nVinfast, Lux A2.0\nVinfast, Lux SA2.0\nVinfast, VF5 (xe điện)\nVinfast, VF8 (xe điện)\nVinfast, VF9 (xe điện)\nVinfast, Wild (xe REEV)\nVolvo, XC40\nVolvo, XC60\nVolvo, XC90\nVolvo, S90\nBAIC, X7\nBAIC, Q7\nBAIC, U5\nBAIC, BJ40L\nGAC, M8\nOmoda, C5\nJaecoo, J7\nHaval, H6\nGWM, Tank 500\nGWM, Tank 300\nBrilliance, V7\nHongqi, H9\nAcura, TSX\nAcura, TL\nAcura, RLX\nAcura, RDX\nAcura, ILX\nAcura, MDX\nDaihatsu, Charade\nDaihatsu, Citivan\nDaihatsu, Hijet Jumbo\nDaihatsu, Terios\nDaewoo, Gentra\nDaewoo, Lacetti CDX\nDaewoo, Lacetti SE\nDaewoo, Lacetti EX\nDaewoo, Lacetti max\nDaewoo, Lanos\nDaewoo, Leganza\nDaewoo, Magnus\nDaewoo, Matiz\nDaewoo, Matiz Groove\nDaewoo, Nubira II\nFiat, Albea\nFiat, Doblo\nFiat, Siena\nFiat, 500\nZotye, T800\nZotye, Z8 (T700)\nZotye, Z3 (T300)\nZotye, Z700\nZotye, Z500\nZotye, Z300";
+$("acqBulkLoad").onclick = function(){ $("acqBulkTa").value = XE247; flash("acqBulkMsg","Đã điền " + XE247.split("\n").length + " xe. Bấm Thêm tất cả để lưu."); };
+
+/* ---------- Quyền + móc vào phần cũ ---------- */
+function applyPerm(){
+  var ok = can(), b = $("acTabBtn");
+  if(b){ b.style.display = ok ? "" : "none"; if(b.parentNode) b.parentNode.classList.toggle("acq-five", ok); }
+}
+window.acRender = render; window.acListen = listen; window.acApplyPerm = applyPerm;
+renderDoi();
+})();
 </script>
 </body>
 </html>
