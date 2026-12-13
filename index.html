@@ -368,6 +368,10 @@
   tr.tx-move-sep td{background:#f2efe6;color:#7a5c17;font-size:11px;font-weight:700;text-align:center;padding:5px 6px;letter-spacing:.2px;}
   tr.tx-move-sep .swap-ico{margin:0 4px 0 0;vertical-align:-2px;}
   tr.tx-plain-sep td{background:#eef3ee;color:var(--brand-dark);font-size:11px;font-weight:700;text-align:center;padding:5px 6px;letter-spacing:.2px;}
+  /* Dòng tiêu đề nhóm (Nhập / Xuất thường, Bình Đổi Date, Nhập / Xuất Kho) trải hết 5 cột nên khi bảng
+     rộng hơn màn hình, chữ bị đẩy ra ngoài. Ghim chữ vào mép trái vùng nhìn thấy: kéo ngang vẫn thấy tiêu đề. */
+  tr.tx-plain-sep td, tr.tx-swap-sep td, tr.tx-move-sep td{text-align:left !important;}
+  .sep-pin{position:sticky;left:0;display:inline-block;padding:0 4px;white-space:nowrap;}
   /* Tổng số lượng ghi ngay sau tên từng mục: "Nhập / Xuất thường (SL: 12)" */
   .sep-sum{font-weight:700;opacity:.85;margin-left:3px;white-space:nowrap;}
   .auto-toast{position:fixed;left:12px;right:12px;bottom:16px;z-index:99998;background:#1f3d2b;color:#fff;
@@ -6540,15 +6544,15 @@ function renderTxRows(list, type){
   };
   let out = "";
   if(sold.length){
-    if(swaps.length || moves.length) out += `<tr class="tx-plain-sep"><td colspan="5">Nhập / Xuất thường${sepSumTag(sold)}</td></tr>`;
+    if(swaps.length || moves.length) out += `<tr class="tx-plain-sep"><td colspan="5"><span class="sep-pin">Nhập / Xuất thường${sepSumTag(sold)}</span></td></tr>`;
     out += sold.map(row).join("");
   }
   if(swaps.length){
-    out += `<tr class="tx-swap-sep"><td colspan="5">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</td></tr>`;
+    out += `<tr class="tx-swap-sep"><td colspan="5"><span class="sep-pin">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</span></td></tr>`;
     out += swaps.map(row).join("");
   }
   if(moves.length){
-    out += `<tr class="tx-move-sep"><td colspan="5">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</td></tr>`;
+    out += `<tr class="tx-move-sep"><td colspan="5"><span class="sep-pin">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</span></td></tr>`;
     out += moves.map(row).join("");
   }
   return out;
@@ -6989,15 +6993,15 @@ function showSummaryDetail(whId, type, dateStr){
     </tr>`;
   let rows = "";
   if(sold.length){
-    if(swaps.length || moves.length) rows += `<tr class="tx-plain-sep"><td colspan="5">Nhập / Xuất thường${sepSumTag(sold)}</td></tr>`;
+    if(swaps.length || moves.length) rows += `<tr class="tx-plain-sep"><td colspan="5"><span class="sep-pin">Nhập / Xuất thường${sepSumTag(sold)}</span></td></tr>`;
     rows += sold.map(row).join("");
   }
   if(swaps.length){
-    rows += `<tr class="tx-swap-sep"><td colspan="5">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</td></tr>`;
+    rows += `<tr class="tx-swap-sep"><td colspan="5"><span class="sep-pin">${swapIcon(12)} Bình Đổi Date${sepSumTag(swaps)}</span></td></tr>`;
     rows += swaps.map(row).join("");
   }
   if(moves.length){
-    rows += `<tr class="tx-move-sep"><td colspan="5">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</td></tr>`;
+    rows += `<tr class="tx-move-sep"><td colspan="5"><span class="sep-pin">${moveIcon(12)} Nhập / Xuất Kho${sepSumTag(moves)}</span></td></tr>`;
     rows += moves.map(row).join("");
   }
   document.getElementById("summaryDetailTitle").textContent = title;
@@ -11457,7 +11461,7 @@ function setSync(state, text){
   var bar = document.getElementById("userBar");
   document.body.classList.toggle("unsynced", state === "wait" && !!bar && bar.style.display !== "none");
 }
-var APP_BUILD = "2026-12-13-a", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
+var APP_BUILD = "2026-12-13-b", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
 var _resumeUntil = 0, RESUME_GRACE_MS = 4000, _persistFail = "", _writeFailed = "", _lastPermAlert = 0;
 /* Chip đồng bộ: ghi bình thường được máy chủ xác nhận trong chưa tới 1 giây, nên chỉ báo đỏ
    khi việc chờ kéo dài quá 2,5 giây (mất mạng / bị từ chối) — không chớp đỏ sau mỗi thao tác.
