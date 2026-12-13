@@ -683,6 +683,7 @@ body.kb-open{padding-bottom:340px;}
     <button type="button" class="menu-item" onclick="closeMainMenu(); openExportModal()"><span class="mi-ico">⬇</span> Xuất file JSON</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openPrintTonKhoModal()"><span class="mi-ico">🖨</span> Xuất PDF Tồn Kho</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); normalizeAllCodeOrders()"><span class="mi-ico">🔤</span> Chuẩn hoá mã (số trước chữ sau)</button>
+    <button type="button" class="menu-item" onclick="closeMainMenu(); openLocalBackupRestore()"><span class="mi-ico">♻</span> Khôi phục bản tạm trong máy</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); askRestoreBackup()"><span class="mi-ico">🛟</span> Khôi phục từ file sao lưu</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openBulkAddModal()"><span class="mi-ico">➕</span> Thêm nhiều mã</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openAuditLog()"><span class="mi-ico">📜</span> Nhật ký</button>
@@ -11456,14 +11457,16 @@ function setSync(state, text){
   var bar = document.getElementById("userBar");
   document.body.classList.toggle("unsynced", state === "wait" && !!bar && bar.style.display !== "none");
 }
-var APP_BUILD = "2026-11-26-c", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
-var _resumeUntil = 0, RESUME_GRACE_MS = 4000, _persistFail = "";
+var APP_BUILD = "2026-12-13-a", _lastCloudErr = "", _errLog = [], _pend = {}, _waitTimer = null;
+var _resumeUntil = 0, RESUME_GRACE_MS = 4000, _persistFail = "", _writeFailed = "", _lastPermAlert = 0;
 /* Chip đồng bộ: ghi bình thường được máy chủ xác nhận trong chưa tới 1 giây, nên chỉ báo đỏ
    khi việc chờ kéo dài quá 2,5 giây (mất mạng / bị từ chối) — không chớp đỏ sau mỗi thao tác.
    Đang dọn dữ liệu cũ (quản lý) thì hiện chữ riêng, không báo đỏ. */
 function refreshSyncChip(){
   var anyPend = Object.keys(_pend).some(function(k){ return _pend[k]; });
   clearTimeout(_waitTimer);
+  /* Máy chủ đã TỪ CHỐI / không nhận lần gửi gần nhất: giữ chip đỏ, không để bị đổi lại thành "đã đồng bộ" */
+  if(_writeFailed){ setSync("wait", "⚠ CHƯA LƯU LÊN MẠNG — bấm để xem"); return; }
   if(!anyPend){ setSync("ok", "☁ đã đồng bộ"); return; }
   if(_purgeBusy){ setSync("ok", "🧹 đang dọn dữ liệu cũ…"); return; }   /* ghi của mình xếp hàng sau lượt xoá nên chậm là bình thường, không báo đỏ */
   var pendNow = function(){ return Object.keys(_pend).some(function(k){ return _pend[k]; }); };
@@ -11516,6 +11519,7 @@ function showSyncInfo(){
     "Dọn dữ liệu cũ: " + (_purgeBusy ? "đang chạy" : (okDay === today ? "đã xong hôm nay" : "chưa xong"))
   ];
   if(_persistFail) lines.push("⚠ Máy này KHÔNG lưu tạm được khi mất mạng/đóng app (" + _persistFail + ") — nhập xong nên chờ chip ☁ rồi hãy thoát.");
+  if(_writeFailed) lines.push("⚠ LẦN GỬI GẦN NHẤT BỊ LỖI (" + _writeFailed + ") — dữ liệu vừa nhập CHƯA lên mạng. Vào Menu → \"Khôi phục bản tạm trong máy\" để lấy lại.");
   if(_lastCloudErr) lines.push("Lỗi gần nhất: " + _lastCloudErr);
   if(_errLog.length){
     lines.push("— 5 lỗi gần đây (mới nhất trên cùng) —");
@@ -11553,8 +11557,8 @@ function cloudError(e, where){
   _lastCloudErr = String((e && e.code) || e || "?") + " lúc " + new Date().toLocaleTimeString("vi-VN");
   setSync("wait", "⏳ chưa đồng bộ");
   var m = String(e && e.code || e || "");
-  if(/permission-denied/.test(m) && !_cloudErrShown){
-    _cloudErrShown = true;
+  if(/permission-denied/.test(m) && Date.now() - _lastPermAlert > 30000){
+    _lastPermAlert = Date.now();
     alert("Tài khoản này không có quyền ghi vào kho đó. Báo quản lý cấp quyền giúp.");
   }
 }
@@ -11788,7 +11792,11 @@ function applyCloud(){
 function backupLocal(){
   try{
     var raw = localStorage.getItem(STORAGE_KEY);
-    if(raw) localStorage.setItem("khoQuanLyData_backup", raw);
+    if(raw){
+      var old = localStorage.getItem("khoQuanLyData_backup");
+      if(old && old !== raw) localStorage.setItem("khoQuanLyData_backup_prev", old);   /* giữ thêm 1 đời trước */
+      localStorage.setItem("khoQuanLyData_backup", raw);
+    }
   }catch(e){}
 }
 
@@ -12128,10 +12136,19 @@ function cloudSync(force){
   pushLogs(khoLogs, "kho");
 
   _shadow = takeShadow();
+  /* Chụp bản có thay đổi mới này lại TRƯỚC khi gửi: nếu máy chủ từ chối, bản gốc trên mạng sẽ
+     đè lại máy này, nên phải giữ riêng một bản để khôi phục (menu "Khôi phục bản tạm trong máy"). */
+  var _unsentJson = ""; try{ _unsentJson = JSON.stringify(db); }catch(e){}
   setSync("wait", "⏳ đang gửi…");
   commitInChunks(ops)
-    .then(function(){ setSync("ok", "☁ đã đồng bộ"); })
-    .catch(function(e){ _shadow = prev; cloudError(e, "gửi thay đổi lên máy chủ"); });
+    .then(function(){ _writeFailed = ""; setSync("ok", "☁ đã đồng bộ"); refreshSyncChip(); })
+    .catch(function(e){
+      _shadow = prev;
+      _writeFailed = String((e && e.code) || e || "?");
+      try{ if(_unsentJson) localStorage.setItem("khoQuanLyData_unsent", _unsentJson); }catch(_){}
+      cloudError(e, "gửi thay đổi lên máy chủ");
+      setSync("wait", "⚠ CHƯA LƯU LÊN MẠNG — bấm để xem");
+    });
 }
 
 /* ================= NHẬT KÝ THAO TÁC ================= */
@@ -13247,6 +13264,66 @@ document.addEventListener("paste", function(ev){
   ta.setRangeText(c, s0, e0, "end");
   ta.dispatchEvent(new Event("input", {bubbles:true}));
 }, true);
+
+/* ===== KHÔI PHỤC BẢN TẠM TRONG MÁY =====
+   Ba nơi có thể còn dữ liệu: bản chưa gửi được (khoQuanLyData_unsent), bản chụp lúc mở app
+   (khoQuanLyData_backup) và đời trước nó (khoQuanLyData_backup_prev). */
+function _bkInfo(key){
+  try{
+    var raw = localStorage.getItem(key); if(!raw) return null;
+    var o = JSON.parse(raw);
+    if(!o || typeof o !== "object") return null;
+    return { key:key, raw:raw, data:o,
+             items:(o.items||[]).length, tx:(o.transactions||[]).length, whs:(o.warehouses||[]).length };
+  }catch(e){ return null; }
+}
+function openLocalBackupRestore(){
+  var defs = [
+    ["khoQuanLyData_unsent", "Bản chưa gửi được lên mạng (ưu tiên thử cái này trước)"],
+    ["khoQuanLyData_backup", "Bản chụp lúc mở app gần nhất"],
+    ["khoQuanLyData_backup_prev", "Bản chụp đời trước"]
+  ];
+  var rows = defs.map(function(d){ var i = _bkInfo(d[0]); return i ? { d:d, i:i } : null; }).filter(Boolean);
+  var old = document.getElementById("lbkOverlay"); if(old) old.remove();
+  var ov = document.createElement("div");
+  ov.id = "lbkOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;";
+  var html = '<div style="background:#fff;border-radius:12px;max-width:440px;width:100%;max-height:85vh;overflow:auto;padding:16px;">' +
+    '<h3 style="margin:0 0 6px;">♻ Khôi phục bản tạm trong máy</h3>' +
+    '<div style="font-size:13px;color:#8a8a80;margin-bottom:12px;">Chọn một bản rồi bấm Khôi phục. Dữ liệu sẽ được nạp lại và gửi lên mạng. Chỉ khôi phục khi đang có mạng.</div>';
+  if(!rows.length) html += '<div style="padding:12px;background:#fdece2;border-radius:8px;">Máy này không còn bản tạm nào.</div>';
+  rows.forEach(function(r){
+    html += '<div style="border:1px solid #e2e0d6;border-radius:8px;padding:10px;margin-bottom:8px;">' +
+      '<div style="font-weight:600;">' + escapeHtml(r.d[1]) + '</div>' +
+      '<div style="font-size:13px;margin:4px 0 8px;">' + r.i.whs + ' kho · ' + r.i.items + ' mã · ' + r.i.tx + ' giao dịch</div>' +
+      '<button type="button" data-k="' + r.d[0] + '" class="lbkGo" style="background:#2f6b4f;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-size:14px;">Khôi phục bản này</button></div>';
+  });
+  html += '<button type="button" id="lbkClose" style="width:100%;padding:10px;border:1px solid #e2e0d6;background:#fff;border-radius:6px;font-size:14px;">Đóng</button></div>';
+  ov.innerHTML = html;
+  document.body.appendChild(ov);
+  document.getElementById("lbkClose").onclick = function(){ ov.remove(); };
+  Array.prototype.forEach.call(ov.querySelectorAll(".lbkGo"), function(b){
+    b.onclick = function(){ ov.remove(); applyLocalBackup(b.getAttribute("data-k")); };
+  });
+}
+function applyLocalBackup(key){
+  var i = _bkInfo(key); if(!i){ alert("Bản này không đọc được."); return; }
+  askConfirm("Nạp lại " + i.items + " mã, " + i.tx + " giao dịch từ bản này và gửi lên mạng? Dữ liệu đang hiển thị sẽ bị thay bằng bản này.", function(){
+    try{ localStorage.setItem("khoQuanLyData_before_restore", JSON.stringify(db)); }catch(e){}
+    var o = i.data;
+    db.warehouses = Array.isArray(o.warehouses) ? o.warehouses : [];
+    db.items = Array.isArray(o.items) ? o.items : [];
+    db.transactions = Array.isArray(o.transactions) ? o.transactions : [];
+    db.noteHistory = Array.isArray(o.noteHistory) ? o.noteHistory : [];
+    db.brandLabels = o.brandLabels && typeof o.brandLabels === "object" ? o.brandLabels : {};
+    db.brands = Array.isArray(o.brands) ? o.brands : [];
+    db.brandOrder = Array.isArray(o.brandOrder) ? o.brandOrder : [];
+    _writeFailed = "";
+    saveDB();            // ghi vào máy + cloudSync đẩy phần chênh lệch lên mạng
+    renderAll();
+    alert("Đã nạp lại. Chờ chip chuyển sang ☁ đã đồng bộ rồi hãy thoát.");
+  }, "Khôi phục");
+}
 </script>
 </body>
 </html>
