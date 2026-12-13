@@ -4023,8 +4023,25 @@ function noteHeader(whId, date){
   let w = db.warehouses.find(x => x.id === whId);
   return "Kho " + ((w && w.name) || "") + " " + fmtDateShort(date) + "\n";
 }
+/* Bấm vào ô ghi chú -> ô tự dài ra đúng 10 dòng (một lần duy nhất lúc bấm vào, trong lúc gõ
+   không đổi nữa để khỏi giựt). Quá 10 dòng thì cuộn bên trong ô. Rời ô thì tự thu lại vừa nội dung. */
+function noteBoxExpand10(el){
+  if(!el) return;
+  let cs = getComputedStyle(el);
+  let lh = parseFloat(cs.lineHeight);
+  if(!lh || isNaN(lh)) lh = (parseFloat(cs.fontSize) || 16) * 1.65;
+  let h = lh * 10;
+  if(cs.boxSizing === "border-box"){
+    h += (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)
+       + (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+  }
+  el.style.height = Math.round(h) + "px";
+  el.style.overflowY = "auto";
+}
 function noteBoxFocus(el, whId, date){
-  if(!el || el.value !== "") return;
+  if(!el) return;
+  noteBoxExpand10(el);
+  if(el.value !== "") return;
   el.value = noteHeader(whId, date);
   let end = el.value.length;
   setTimeout(function(){ try{ el.setSelectionRange(end, end); }catch(e){} }, 0);
