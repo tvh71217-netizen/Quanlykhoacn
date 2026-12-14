@@ -696,7 +696,10 @@ body.kb-open{padding-bottom:340px;}
   #tab-acquy .acq-item b{font-size:16px;}
   #tab-acquy .acq-yr{color:var(--muted);font-size:14px;}
   #tab-acquy .acq-bat{display:inline-block;margin:8px 6px 0 0;background:#e3f1f2;color:#0a5a62;border:1.5px solid #0e7c86;border-radius:10px;padding:4px 12px;font-weight:800;font-size:15px;}
-  #tab-acquy .acq-note{background:#fbfaf5;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);font-size:14px;margin-top:8px;}
+  #tab-acquy .acq-note{background:#fbfaf5;border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--ink);font-size:14px;margin-top:8px;white-space:pre-line;}
+  #tab-acquy .acq-yl.one{cursor:default;}
+  #tab-acquy .acq-multi{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);}
+  #tab-acquy .acq-multi textarea{min-height:120px;}
   #tab-acquy .acq-hs{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -14px;padding:0 14px;}
   #tab-acquy .acq-hrow{display:flex;gap:14px;align-items:flex-start;}
   #tab-acquy .acq-hrow::after{content:"";flex:0 0 2px;}
@@ -893,8 +896,16 @@ body.kb-open{padding-bottom:340px;}
         </div>
         <label class="acq-lb" for="acqDoiBinh" id="acqDoiBinhLb">Bình của đời này (nhiều loại thì ngăn cách bằng dấu phẩy)</label>
         <input id="acqDoiBinh" placeholder="VD: 45ah cọc lớn (45LS), 45ah cọc thấp (Din45)" autocomplete="off">
-        <label class="acq-lb" for="acqDoiGhichu">Ghi chú của đời này</label>
+        <label class="acq-lb" for="acqDoiGhichu">Ghi chú của đời này <span style="font-weight:400;">(gõ dấu - để xuống dòng: -Ghi chú 1 -Ghi chú 2)</span></label>
         <input id="acqDoiGhichu" placeholder="Không bắt buộc" autocomplete="off">
+        <button type="button" class="ghost acq-full" id="acqMultiBtn">📝 Nhập nhiều đời</button>
+        <div class="acq-multi" id="acqMulti" hidden>
+          <label class="acq-lb">Mỗi dòng một đời, ngăn cách bằng dấu /<br><b>đời / bình 1, bình 2 / -Ghi chú 1 -Ghi chú 2</b><br>Mỗi dấu - là một dòng ghi chú (không hiện dấu - đầu câu). Đời đã có thì bình và ghi chú được cập nhật theo dòng mới, đời chưa có thì thêm mới.</label>
+          <textarea id="acqMultiTa" placeholder="2010-2015 / Agm Ln3&#10;2016+ / Agm Ln4, Agm Ln3 / -Zin theo xe: Varta Agm 75Ah -Kích thước bằng Agm Ln4&#10;-2008 / Din75"></textarea>
+          <button type="button" class="primary acq-full" id="acqMultiApply">Áp dụng vào form</button>
+          <button type="button" class="ghost acq-full" id="acqMultiClose">Đóng</button>
+          <div class="acq-msg" id="acqMultiMsg"></div>
+        </div>
         <button type="button" class="ghost acq-full" id="acqDoiDel" hidden>Xoá đời này</button>
         <button type="button" class="primary acq-full" id="acqSave">Lưu</button>
         <button type="button" class="ghost acq-full" id="acqCancel" hidden>Huỷ sửa</button>
@@ -13518,6 +13529,17 @@ function normItem(it){
   it._h = norm([it.hang, it.xe, it.nam, it.binh, it.ghichu].join(" "));   /* chữ tìm kiếm tính sẵn 1 lần */
   return it;
 }
+/* Ghi chú: gõ -Câu 1 -Câu 2 -> mỗi dấu - (đứng đầu hoặc sau khoảng trắng, dính liền chữ) là một dòng, không giữ dấu - đầu câu.
+   Trong dữ liệu ghi chú lưu dạng nhiều dòng; trong ô nhập (một dòng) thì hiện lại dạng -Câu 1 -Câu 2. */
+function parseNote(raw){
+  var t = String(raw||"").replace(/\r/g,"").replace(/\s*\n\s*-?/g," -").trim();
+  if(!t) return "";
+  return t.split(/(?:^|\s)-(?=\S)/).map(function(x){ return x.trim(); }).filter(Boolean).join("\n");
+}
+function noteToInput(s){
+  var ls = String(s||"").split(/\n/).map(function(x){ return x.trim(); }).filter(Boolean);
+  return ls.length > 1 ? ls.map(function(x){ return "-" + x; }).join(" ") : (ls[0] || "");
+}
 function gkey(it){ return norm(it.hang) + "|" + norm(it.xe); }
 function reindex(){
   byId = {}; var g = {};
@@ -13611,11 +13633,40 @@ $("acqDoiDel").onclick = function(){
   doiForm.splice(doiCur, 1); if(!doiForm.length) doiForm = [{nam:"",binh:"",ghichu:""}];
   doiCur = Math.max(0, doiCur - 1); renderDoi();
 };
+/* ---------- Nhập nhiều đời: đời / bình 1, bình 2 / -Ghi chú 1 -Ghi chú 2 ---------- */
+$("acqMultiBtn").onclick = function(){ var p = $("acqMulti"); p.hidden = !p.hidden; if(!p.hidden) $("acqMultiTa").focus(); };
+$("acqMultiClose").onclick = function(){ $("acqMulti").hidden = true; flash("acqMultiMsg",""); };
+$("acqMultiApply").onclick = function(){
+  var key = function(x){ return norm(x).replace(/\s+/g,""); };
+  var blank = doiForm.length === 1 && !doiForm[0].nam && !doiForm[0].binh && !doiForm[0].ghichu;
+  var list = blank ? [] : doiForm.slice(), bad = [], add = 0, upd = 0, last = -1;
+  $("acqMultiTa").value.split(/\r?\n/).forEach(function(l){
+    if(!l.trim()) return;
+    var f = l.split("/"), nam = f[0].trim();
+    var binh = (f[1]||"").split(",").map(function(x){ return x.trim(); }).filter(Boolean).join(", ");
+    var hasNote = f.length > 2, note = hasNote ? f.slice(2).join("/").trim() : "";
+    if(!nam && !binh && !note){ bad.push(l); return; }
+    var i = -1;
+    list.forEach(function(x,j){ if(i < 0 && key(x.nam) === key(nam)) i = j; });
+    if(i >= 0){
+      if(f.length > 1) list[i] = { nam:list[i].nam, binh:binh, ghichu:list[i].ghichu };
+      if(hasNote) list[i] = { nam:list[i].nam, binh:list[i].binh, ghichu:note };
+      upd++;
+    }else{ list.push({ nam:nam, binh:binh, ghichu:note }); i = list.length - 1; add++; }
+    last = i;
+  });
+  if(!add && !upd){ flash("acqMultiMsg","Chưa có dòng nào hợp lệ." + (bad.length ? " " + bad.length + " dòng trống nội dung." : ""), true); return; }
+  doiForm = list.length ? list : [{nam:"",binh:"",ghichu:""}];
+  doiCur = last >= 0 ? last : 0; renderDoi();
+  $("acqMultiTa").value = bad.join("\n");
+  flash("acqMultiMsg","Đã đưa vào form: thêm " + add + " đời, cập nhật " + upd + " đời. Kiểm tra ở ô Đời (mũi tên ▾) rồi bấm " + ($("acqSave").textContent || "Lưu") + " để lưu." + (bad.length ? " " + bad.length + " dòng không hợp lệ được giữ lại." : ""));
+};
 document.addEventListener("click", function(ev){ if(!$("acqDoiDrop").hidden && !$("acqDoiCombo").contains(ev.target)) openDrop(false); });
 function clearForm(){
   $("acqHang").value = ""; $("acqXe").value = "";
   doiForm = [{nam:"",binh:"",ghichu:""}]; doiCur = 0; renderDoi();
   editId = null; $("acqCancel").hidden = true; $("acqSave").textContent = "Lưu";
+  $("acqMulti").hidden = true; $("acqMultiTa").value = ""; flash("acqMultiMsg","");
 }
 
 /* ---------- Lưu / sửa ---------- */
@@ -13633,7 +13684,7 @@ function goBack(back, id, msg){
 $("acqSave").onclick = function(){
   if(!can()) return;
   var d = { hang: $("acqHang").value.trim(), xe: $("acqXe").value.trim(),
-    doi: doiForm.map(function(x){ return { nam:x.nam.trim(), binh:x.binh.trim(), ghichu:(x.ghichu||"").trim() }; })
+    doi: doiForm.map(function(x){ return { nam:x.nam.trim(), binh:x.binh.trim(), ghichu:parseNote(x.ghichu) }; })
                 .filter(function(x){ return x.nam || x.binh || x.ghichu; }) };
   normItem(d);
   if(!d.hang || !d.xe){ flash("acqMsg","Cần nhập ít nhất hãng và tên xe.",true); return; }
@@ -13704,13 +13755,12 @@ function render(){
   var out = part.map(function(g){
     g.links.sort(function(a,b){ return yk(a) - yk(b); });
     var title = "<b>" + esc(g.hang) + " " + esc(g.xe) + "</b>";
-    if(g.links.length === 1){
-      var l = g.links[0];
-      return '<div class="card acq-item">' + detail(l, title + (l.year ? ' <span class="acq-yr">'+esc(l.year)+'</span>' : "") + "<br>") + "</div>";
-    }
-    var op = openMap[g.k], cur = null;
-    var h = '<div class="card acq-item">' + title + '<span class="acq-hintn">' + g.links.length + ' đời · bấm vào đời để xem bình</span><div class="acq-yrs">' +
+    var one = g.links.length === 1;
+    if(one && !g.links[0].year) return '<div class="card acq-item">' + detail(g.links[0], title + "<br>") + "</div>";
+    var op = openMap[g.k], cur = one ? g.links[0] : null;
+    var h = '<div class="card acq-item">' + title + '<div class="acq-yrs">' +
       g.links.map(function(l){
+        if(one) return '<span class="acq-yl on one">'+esc(l.year)+'</span>';
         var on = op === l.key; if(on) cur = l;
         return '<button type="button" class="acq-yl'+(on?' on':'')+'" data-y="'+l.key+'" data-g="'+esc(g.k)+'">'+esc(l.year||"Chưa rõ đời")+'</button>';
       }).join("") + "</div>";
@@ -13800,7 +13850,7 @@ $("acqList").onclick = function(ev){
     var it = byId[b.dataset.e]; if(!it) return;
     retState = { y: window.scrollY, id: it.id, k: b.dataset.k };
     $("acqHang").value = it.hang; $("acqXe").value = it.xe;
-    doiForm = it.doi.map(function(x){ return { nam:x.nam, binh:x.binh, ghichu:x.ghichu||"" }; });
+    doiForm = it.doi.map(function(x){ return { nam:x.nam, binh:x.binh, ghichu:noteToInput(x.ghichu) }; });
     doiCur = Math.min(+(String(b.dataset.k||"").split("#")[1]) || 0, doiForm.length - 1); renderDoi();
     editId = it.id; $("acqCancel").hidden = false; $("acqSave").textContent = "Cập nhật"; flash("acqMsg","");
     sub(1); window.scrollTo(0, 0);
