@@ -13757,10 +13757,9 @@ function render(){
     var title = "<b>" + esc(g.hang) + " " + esc(g.xe) + "</b>";
     var one = g.links.length === 1;
     if(one && !g.links[0].year) return '<div class="card acq-item">' + detail(g.links[0], title + "<br>") + "</div>";
-    var op = openMap[g.k], cur = one ? g.links[0] : null;
+    var op = openMap[g.k], cur = null;
     var h = '<div class="card acq-item">' + title + '<div class="acq-yrs">' +
       g.links.map(function(l){
-        if(one) return '<span class="acq-yl on one">'+esc(l.year)+'</span>';
         var on = op === l.key; if(on) cur = l;
         return '<button type="button" class="acq-yl'+(on?' on':'')+'" data-y="'+l.key+'" data-g="'+esc(g.k)+'">'+esc(l.year||"Chưa rõ đời")+'</button>';
       }).join("") + "</div>";
