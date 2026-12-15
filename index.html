@@ -7413,7 +7413,7 @@ function buildTonKhoFileName(whIds, dateYmd){
   let label = names.length === 1
     ? names[0]
     : (names.length === db.warehouses.length ? "tất cả kho" : names.join("+"));
-  let raw = `kho ${label} ${short}`;
+  let raw = `Tồn kho ${label} ${short}`;
   return raw.replace(/[\\/:*?"<>|]/g, "-") + ".pdf";
 }
 function buildTonKhoReportHtml(whIds){
@@ -7431,7 +7431,7 @@ function buildTonKhoReportHtml(whIds){
   // hợp lệ trong tên file nên hệ điều hành ÂM THẦM đổi thành ":" khi lưu
   // (đã thấy "16:09:26.pdf" trên máy — không phải lỗi chưa cập nhật, mà do
   // "/" bị thay ký tự), dùng "-" để tên file hiện ra đúng như gõ.
-  let pageTitle = `kho ${placeLabel} ${fmtDateFileVN(dateYmd)}`;
+  let pageTitle = `Tồn kho ${placeLabel} ${fmtDateFileVN(dateYmd)}`;
   // MỖI HÃNG MỘT TRANG: trước đây các bảng hãng của một kho xếp cạnh nhau
   // (flex-wrap) trên cùng một trang report-page, dài quá thì bị ngắt trang
   // giữa chừng. Nay mỗi hãng ra riêng một report-page (nhắc lại dòng
