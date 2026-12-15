@@ -7493,7 +7493,7 @@ function buildTonKhoReportHtml(whIds){
     td.code.code-missing{color:#c0392b;}
     .num{font-weight:700;color:#1b7a37;font-size:16px;}
     .cnt{font-weight:700;color:#000;font-size:14px;}
-    .dsub{font-weight:700;color:#555;font-size:8.5px;vertical-align:sub;margin-left:1px;}
+    .dsub{font-weight:700;color:#555;font-size:10.5px;vertical-align:sub;margin-left:1px;}
     @media screen{ body{background:#ccc;} .report-page{background:#fff;margin:10px auto;box-shadow:0 0 4px rgba(0,0,0,.3);} }
     #btnPng,#btnPrintNative{position:fixed;right:12px;z-index:999;width:250px;padding:16px 10px;
       color:#fff;border:none;border-radius:10px;font-size:28px;line-height:1.2;
@@ -7672,7 +7672,7 @@ function buildTonKhoReportHtml(whIds){
               var ns = String(cc.n), ds = String(cc.d);
               ctx.textAlign = "left";
               /* SL to hơn, date nhỏ nằm thấp xuống cạnh SL; tự thu nhỏ nếu cột date hẹp */
-              var fn = 36, fd = 26, wn, wd;
+              var fn = 36, fd = 31, wn, wd;
               for(;;){
                 ctx.font = "bold " + fn + "px " + FONT; wn = ctx.measureText(ns).width;
                 ctx.font = "bold " + fd + "px " + FONT; wd = ctx.measureText(ds).width;
@@ -7683,7 +7683,7 @@ function buildTonKhoReportHtml(whIds){
               ctx.font = "bold " + fn + "px " + FONT; ctx.fillStyle = "#000";
               ctx.fillText(ns, sx, yy + RH / 2 - 3);
               ctx.font = "bold " + fd + "px " + FONT; ctx.fillStyle = SUB;
-              ctx.fillText(ds, sx + wn + 2, yy + RH / 2 + 11);
+              ctx.fillText(ds, sx + wn + 2, yy + RH / 2 + 10);
             }
           }
           yy += RH;
