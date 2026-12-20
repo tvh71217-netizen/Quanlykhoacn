@@ -5606,7 +5606,7 @@ function processTransaction(){
     }
     if(txTypeValue === "recv" && recvPartner()){
       let _srcBh = partnerSrcItem(recvPartner(), code);
-      if(_srcBh) dates = alignBhdmDates(_srcBh, dates);
+      if(_srcBh){ dates = alignBhdmDates(_srcBh, dates); dates = fillBlankFromSrc(_srcBh, dates); }
     }
     /* NHẬP TỪ KHO: kho nguồn không có date đang gõ -> hỏi lại trước khi ghi.
        Thường là bên đó chưa nhập bổ sung lô mới, nên vẫn cho ghi tiếp. */
@@ -5817,6 +5817,35 @@ function partnerSrcItem(partnerName, code){
   return db.items.find(i => i.whId === w.id && codeKey(i.code) === key) || null;
 }
 /* Những date đang gõ mà kho nguồn KHÔNG có đủ (tính cả số lượng trùng) */
+/* Nhập từ kho: ô date bỏ trống -> tự lấy date của kho nguồn theo bình cũ nhất (FIFO),
+   không đụng tới các bình mà dòng này đã gõ date rõ ràng. Kho nguồn hết date thì để trống. */
+function fillBlankFromSrc(srcItem, dates){
+  let src = (srcItem && srcItem.dates) || [];
+  let vb = new Set();
+  try{ vb = virtBlockedIdx(srcItem); }catch(e){}
+  let left = [];
+  src.forEach((d, i) => {
+    let k = String(d || "").trim();
+    if(k && !vb.has(i)) left.push(k);
+  });
+  (dates || []).forEach(d => {
+    let k = String(d || "").trim().toUpperCase();
+    if(!k) return;
+    let i = left.findIndex(x => x.toUpperCase() === k);
+    if(i >= 0) left.splice(i, 1);
+  });
+  left.sort((a, b) => {
+    let ba = isBhdm(a), bb = isBhdm(b);
+    if(ba !== bb) return ba ? 1 : -1;
+    let oa = dateOrdinal(a), ob = dateOrdinal(b);
+    if(oa === null && ob === null) return 0;
+    if(oa === null) return 1;
+    if(ob === null) return -1;
+    return oa - ob;
+  });
+  let k = 0;
+  return (dates || []).map(d => String(d || "").trim() ? d : (left[k] !== undefined ? left[k++] : d));
+}
 /* Kho nguồn có date BHĐM (lưu "E*") mà người dùng gõ "E" (bàn phím date không có dấu *):
    nếu kho nguồn KHÔNG còn bình E thường nào thì coi như đang lấy bình E* (BHĐM) -> gắn lại dấu * cho khớp,
    để date đi theo bình sang kho nhận như quy ước BHĐM. */
@@ -6104,6 +6133,18 @@ function pullDatesOut(item, dates, virtual){
         if(virtual) return;      // date thật mà kho này không có: KHÔNG đụng ô nào, xử lý bằng "cộng tạm"
       }
       i = left.findIndex(x => String(x || "").trim() === "");   // chỉ dám gỡ ô trống
+      /* Bên nhận để trống date mà kho này không còn ô trống: SL vẫn bị trừ nên PHẢI gỡ 1 ô date
+         (bình thường cũ nhất) cho số ô date khớp SL, nếu không sẽ dư date (vd SL 3 mà H×4). */
+      if(i < 0 && !key){
+        let best = -1, bo = null;
+        left.forEach((x, j) => {
+          if(isBhdm(x)) return;
+          let o = dateOrdinal(x);
+          if(best < 0 || (o !== null && (bo === null || o < bo))){ best = j; bo = o; }
+        });
+        if(best < 0 && left.length) best = 0;
+        i = best;
+      }
     }
     if(i >= 0) left.splice(i, 1);
   });
@@ -9520,7 +9561,7 @@ function txBulkAnalyze(){
       if(!ps.item){
         r.pwarn = `kho ${pw.name} chưa có mã này trong sổ`;
       } else {
-        if(kind === "recv") r.dates = alignBhdmDates({ dates: ps.dates }, r.dates);
+        if(kind === "recv"){ r.dates = alignBhdmDates({ dates: ps.dates }, r.dates); r.dates = fillBlankFromSrc({ dates: ps.dates, recon: ps.item.recon }, r.dates); }
         let want = (kind === "swap") ? r.newDates : r.dates;
         let miss = missingPartnerDates({ dates: ps.dates }, want);
         if(miss.length){
