@@ -493,6 +493,10 @@ body.kb-open{padding-bottom:340px;}
 #askModal{z-index:130;}
   #gapDetailModal{z-index:101;}
   #reconModal{z-index:102;}
+  #qtyCutModal{z-index:103;}
+  body.kb-open #gapDetailModal{align-items:flex-start;}
+  body.kb-open #gapDetailModal .modal-box{max-height:calc(100dvh - 350px);padding:10px;}
+  #gapDetailBody .qty-search{width:52px;min-height:38px;text-align:center;font-weight:700;}
   #gapDetailBody .date-chip{width:52px !important;min-height:38px;line-height:28px;margin:3px 0;}
 #txBulkModal.fit{align-items:flex-start;bottom:auto;}
 body.kb-open #txBulkModal .modal-box{padding-bottom:8px;}
@@ -3161,6 +3165,7 @@ function updateItemQtyFrom(itemId, val, src){
 }
 
 function qtyCutRefresh(it, src){
+  if(src === "gap"){ redrawAfterGapEdit(it); return; }
   blurActiveEditCell();
   try{ renderKhoTable(it.whId); if(src === "search") renderSearch(); }catch(e){}
 }
@@ -3186,6 +3191,11 @@ function applyItemQty(it, qty, keepDates, src){
   syncPendingDates(it);
   saveDB();
   let needDate = qty && qty > 0 && (it.dates || []).some(d => !d || String(d).trim() === "");
+  if(src === "gap"){
+    redrawAfterGapEdit(it);
+    if(needDate) focusGapDate(itemId); else if(window.kbClose) window.kbClose();
+    return;
+  }
   if(src === "search"){
     blurActiveEditCell();
     try{
@@ -3313,6 +3323,11 @@ function updateItemDateRunFrom(itemId, indices, val, src){
   // Bấm "✓ Xong" mà ô vẫn trống = chưa biết date -> chấp nhận để trống,
   // KHÔNG kéo con trỏ quay lại ô đó nữa (tránh bị kẹt không thoát ra được).
   let leftBlank = (v === "");
+  if(src === "gap"){
+    redrawAfterGapEdit(it);
+    if(!leftBlank) focusGapDate(itemId);
+    return;
+  }
   if(src === "search"){
     /* LỖI CŨ: vẽ lại bảng Tìm kiếm trong lúc chính ô date vừa gõ vẫn đang giữ
        con trỏ -> trình duyệt báo lỗi khi gỡ ô đó khỏi bảng, hàm dừng ngay tại
@@ -3366,6 +3381,7 @@ function setItemBhdm(itemId, indices, on, src){
   if(src === "search"){
     try{ renderSearch(); }catch(e){ setTimeout(function(){ renderSearch(); }, 0); }
   }
+  if(src === "gap") renderGapDetail();
   if(window.kbClose) window.kbClose();
 }
 
@@ -10946,6 +10962,8 @@ function openGapDetail(idx){
   document.getElementById("gapDetailModal").classList.add("active");
 }
 function closeGapDetail(){
+  blurActiveEditCell();
+  if(window.kbClose) window.kbClose();
   _gapDetail = null;
   document.getElementById("gapDetailModal").classList.remove("active");
   if(document.getElementById("swapCheckModal").classList.contains("active")) refreshGapViewKeepScroll();
@@ -10953,6 +10971,9 @@ function closeGapDetail(){
 function renderGapDetail(){
   let g = _gapDetail;
   if(!g) return;
+  /* Đang gõ trong bảng thì không vẽ lại (tránh mất con trỏ khi máy chủ đồng bộ về) */
+  let box = document.getElementById("gapDetailBody");
+  if(document.activeElement && document.activeElement.tagName === "INPUT" && box.contains(document.activeElement)) return;
   let partner = findWhByName(g.from);
   let ids = [g.whId];
   if(partner && partner.id !== g.whId) ids.push(partner.id);
@@ -10960,22 +10981,36 @@ function renderGapDetail(){
     let head = `<tr class="brand-row"><td colspan="4">🏬 ${escapeHtml(whName(whId))}</td></tr>`;
     let it = db.items.find(i => i.whId === whId && codeKey(i.code) === codeKey(g.code));
     if(!it) return head + `<tr><td style="font-weight:700;">${escapeHtml(g.code)}</td><td colspan="3">Kho này chưa có mã</td></tr>`;
-    let dates = (it.dates || []).slice();
-    while(dates.length < (it.qty || 0)) dates.push("");
-    let flags = oldDateFlags(dates), vb = virtBlockedIdx(it);
-    let chips = buildDateRuns(dates).map(r => ({ ...r, isOld: flags[r.indices[0]] }))
-      .sort((a, b) => runRank(a) - runRank(b))
-      .map(r => `<span class="date-chip-wrap"><span class="date-chip ro ${r.isOld ? 'old' : ''} ${isBhdm(r.value) ? 'bhdm' : ''} ${r.indices.some(i => vb.has(i)) ? 'virt' : ''} ${String(r.value || "").trim() ? '' : 'missing'}">${escapeHtml(dateBase(r.value) || "?")}</span>${r.indices.length > 1 ? `<span class="date-count">${r.indices.length}</span>` : ""}</span>`)
-      .join("<br>");
+    /* Ô date giống hệt tab Tìm kiếm, chỉ đổi id/nguồn sang "gap" */
+    let chips = renderSearchDateCell(it).split('id="sdate-').join('id="gdate-')
+      .split('data-src="search"').join('data-src="gap"').split("'search')").join("'gap')");
+    let qtyCell = khoRO(it.whId)
+      ? `<span class="qty-box">${it.qty === null ? "—" : it.qty}</span>`
+      : `<input type="number" class="small-input qty-search" min="0" id="qty-g-${it.id}" placeholder="—"
+           value="${it.qty === null ? '' : it.qty}" onchange="updateItemQtyFrom('${it.id}', this.value, 'gap')"
+           onkeydown="if(isEnterKey(event)){event.preventDefault(); this.onchange();}">`;
     let status = reconCount(it) > 0
       ? `<span class="badge badge-danger" style="cursor:pointer;" onclick="openRecon('${it.id}')">⚠ Cần đối chiếu (${escapeHtml(reconLabel(it))})</span>`
       : it.qty > 0 ? `<span class="badge badge-ok">còn hàng</span>`
       : `<span class="badge badge-warn">Cần bổ sung</span>`;
     return head + `<tr><td style="font-weight:700;font-size:16px;">${escapeHtml(it.code)}</td>
-      <td><span class="qty-box">${it.qty === null ? "—" : it.qty}</span></td><td>${chips || "—"}</td><td>${status}</td></tr>`;
+      <td>${qtyCell}</td><td>${chips}</td><td>${status}</td></tr>`;
   }).join("");
   document.getElementById("gapDetailBody").innerHTML =
     `<table><thead><tr><th>Mã bình</th><th>SL</th><th>Date</th><th>Trạng thái</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+/* Vẽ lại sau khi sửa SL/date trong bảng này */
+function redrawAfterGapEdit(it){
+  blurActiveEditCell();
+  try{ renderKhoTable(it.whId); }catch(e){}
+  try{ renderSearch(); }catch(e){}
+  try{ updateReconAlert(); }catch(e){}
+  renderGapDetail();
+}
+function focusGapDate(itemId){
+  let el = Array.from(document.querySelectorAll('#gapDetailBody input.date-chip.missing'))
+    .find(x => x.dataset.item === itemId);
+  if(el) el.focus(); else if(window.kbClose) window.kbClose();
 }
 function refreshGapViewKeepScroll(){
   let sc = document.querySelector("#swapCheckModal .modal-scroll");
