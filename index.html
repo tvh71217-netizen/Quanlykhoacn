@@ -491,6 +491,9 @@ body.kb-open{padding-bottom:340px;}
 #txBulkModal textarea{height:84px !important;}
 #txBulkSugRow{flex:0 0 auto;margin-top:4px;}
 #askModal{z-index:130;}
+  #gapDetailModal{z-index:101;}
+  #reconModal{z-index:102;}
+  #gapDetailBody .date-chip{width:52px !important;min-height:38px;line-height:28px;margin:3px 0;}
 #txBulkModal.fit{align-items:flex-start;bottom:auto;}
 body.kb-open #txBulkModal .modal-box{padding-bottom:8px;}
 #txBulkSugBar{position:fixed;left:0;right:0;bottom:0;z-index:100000;display:none;gap:8px;overflow-x:auto;padding:8px 10px;background:#eceef2;border-top:1px solid #cfd3da;-webkit-overflow-scrolling:touch;}
@@ -1168,6 +1171,13 @@ body.kb-open{padding-bottom:340px;}
 </div>
 
 <!-- Modal: mã lạ chưa có trong kho (tab Nhập/Xuất) -->
+<div class="modal-overlay" id="gapDetailModal">
+  <div class="modal-box wide">
+    <div class="modal-scroll" id="gapDetailBody"></div>
+    <div class="modal-actions"><button class="ghost" onclick="closeGapDetail()">Đóng</button></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="reconModal">
   <div class="modal-box" style="max-width:380px;">
     <div class="modal-scroll">
@@ -6186,6 +6196,7 @@ function openRecon(itemId){
         renderKhoTable(it.whId);
         try{ renderSearch(); }catch(e){}
         try{ updateReconAlert(); }catch(e){}
+        renderGapDetail();
       }, "Trừ SL + date");
     return;
   }
@@ -6238,6 +6249,7 @@ function reconPull(rid){
   renderKhoTable(it.whId);
   try{ renderSearch(); }catch(e){}
   renderReconBody();
+  renderGapDetail();
 }
 function reconDismiss(rid){
   let it = db.items.find(i => i.id === _reconItemId);
@@ -6247,6 +6259,7 @@ function reconDismiss(rid){
   renderKhoTable(it.whId);
   try{ renderSearch(); }catch(e){}
   renderReconBody();
+  renderGapDetail();
 }
 function reconCount(it){
   return ((it && it.recon) || []).reduce((s, r) => s + (r.q || 1), 0);
@@ -9929,6 +9942,7 @@ function renderTabContent(id){
   _tabDirty[id] = false;
 }
 function renderAll(){
+  try{ renderGapDetail(); }catch(e){}
   applyResets();
   _tabDirty["tab-kho"] = true;
   _tabDirty["tab-search"] = true;
@@ -10910,16 +10924,89 @@ function gapCard(g){
             kho <b>${escapeHtml(g.from || "?")}</b> lấy ${g.qty} cái mà bên đó thiếu ${g.short} cái.`;
     act = syncBtn;
   }
-  return `<div style="border:1px solid var(--warn);background:var(--warn-bg);border-radius:8px;padding:8px 10px;margin-bottom:8px;">
+  let idx = _gapList.indexOf(g);
+  act = syncBtn + `<button class="ghost" style="padding:6px 10px;font-size:12px;margin-top:6px;"
+             onclick="openGapDetail(${idx})">Mở để xử lý</button>`;
+  return `<div style="position:relative;border:1px solid var(--warn);background:var(--warn-bg);border-radius:8px;padding:8px 40px 8px 10px;margin-bottom:8px;">
+    <button type="button" aria-label="Tắt thông báo" onclick="dismissGap(${idx})"
+      style="position:absolute;top:2px;right:2px;width:36px;height:36px;padding:0;border:0;background:transparent;color:var(--muted);font-size:18px;">✕</button>
     ${head}
     <div style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6;">${body}</div>
     ${act}
   </div>`;
 }
-/* Bấm "Mở để xử lý": đóng màn đối chiếu rồi mở đúng hộp thoại Cần đối chiếu của mã đó */
-function gotoRecon(itemId){
-  closeSwapCheck();
-  try{ openRecon(itemId); }catch(e){}
+/* "Mở để xử lý": hiện đúng mã đó ở cả 2 kho (SL + date), bấm "Cần đối chiếu" để xử lý.
+   Màn Đối chiếu vẫn nằm phía dưới, đóng bảng này là quay lại. */
+let _gapDetail = null;
+function openGapDetail(idx){
+  let g = _gapList[idx];
+  if(!g) return;
+  _gapDetail = { whId: g.whId, from: g.from, code: g.code };
+  renderGapDetail();
+  document.getElementById("gapDetailModal").classList.add("active");
+}
+function closeGapDetail(){
+  _gapDetail = null;
+  document.getElementById("gapDetailModal").classList.remove("active");
+  if(document.getElementById("swapCheckModal").classList.contains("active")) refreshGapViewKeepScroll();
+}
+function renderGapDetail(){
+  let g = _gapDetail;
+  if(!g) return;
+  let partner = findWhByName(g.from);
+  let ids = [g.whId];
+  if(partner && partner.id !== g.whId) ids.push(partner.id);
+  let rows = ids.map(whId => {
+    let head = `<tr class="brand-row"><td colspan="4">🏬 ${escapeHtml(whName(whId))}</td></tr>`;
+    let it = db.items.find(i => i.whId === whId && codeKey(i.code) === codeKey(g.code));
+    if(!it) return head + `<tr><td style="font-weight:700;">${escapeHtml(g.code)}</td><td colspan="3">Kho này chưa có mã</td></tr>`;
+    let dates = (it.dates || []).slice();
+    while(dates.length < (it.qty || 0)) dates.push("");
+    let flags = oldDateFlags(dates), vb = virtBlockedIdx(it);
+    let chips = buildDateRuns(dates).map(r => ({ ...r, isOld: flags[r.indices[0]] }))
+      .sort((a, b) => runRank(a) - runRank(b))
+      .map(r => `<span class="date-chip-wrap"><span class="date-chip ro ${r.isOld ? 'old' : ''} ${isBhdm(r.value) ? 'bhdm' : ''} ${r.indices.some(i => vb.has(i)) ? 'virt' : ''} ${String(r.value || "").trim() ? '' : 'missing'}">${escapeHtml(dateBase(r.value) || "?")}</span>${r.indices.length > 1 ? `<span class="date-count">${r.indices.length}</span>` : ""}</span>`)
+      .join("<br>");
+    let status = reconCount(it) > 0
+      ? `<span class="badge badge-danger" style="cursor:pointer;" onclick="openRecon('${it.id}')">⚠ Cần đối chiếu (${escapeHtml(reconLabel(it))})</span>`
+      : it.qty > 0 ? `<span class="badge badge-ok">còn hàng</span>`
+      : `<span class="badge badge-warn">Cần bổ sung</span>`;
+    return head + `<tr><td style="font-weight:700;font-size:16px;">${escapeHtml(it.code)}</td>
+      <td><span class="qty-box">${it.qty === null ? "—" : it.qty}</span></td><td>${chips || "—"}</td><td>${status}</td></tr>`;
+  }).join("");
+  document.getElementById("gapDetailBody").innerHTML =
+    `<table><thead><tr><th>Mã bình</th><th>SL</th><th>Date</th><th>Trạng thái</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function refreshGapViewKeepScroll(){
+  let sc = document.querySelector("#swapCheckModal .modal-scroll");
+  let y = sc ? sc.scrollTop : 0;
+  refreshGapView();
+  if(sc) sc.scrollTop = y;
+}
+/* ✕: tắt hẳn thông báo này, KHÔNG cộng/trừ SL hay date của kho nào */
+function dismissGap(idx){
+  let g = _gapList[idx];
+  if(!g || !guardWh(g.whId, "tắt thông báo")) return;
+  let note = g.v ? "\nSL + date đã cộng tạm sẽ được GIỮ LẠI trong kho." : "";
+  askConfirm(`Tắt thông báo mã ${g.code} — kho ${g.whName}?\nSố liệu giữ nguyên.` + note, function(){
+    let pair = String(g.pair || "");
+    db.items.forEach(it => {
+      if(it.whId !== g.whId || codeKey(it.code) !== codeKey(g.code) || !it.recon) return;
+      it.recon = it.recon.filter(r => pair ? String(r.pair || "") !== pair
+                                           : !(g.kind === "date" && r.d === g.d));
+    });
+    (db.transactions || []).forEach(t => {
+      if(t.whId !== g.whId || codeKey(t.code) !== codeKey(g.code)) return;
+      if(pair ? String(t.autoPair || t.swapPair || "") !== pair : t.id !== g.id) return;
+      if(t.shortQty > 0) t.shortQty = 0;
+      if(t.partnerNew) t.partnerNew = false;
+    });
+    saveDB();
+    try{ renderKhoTable(g.whId); }catch(e){}
+    try{ renderSearch(); }catch(e){}
+    try{ updateReconAlert(); }catch(e){}
+    refreshGapViewKeepScroll();
+  }, "Tắt thông báo");
 }
 
 /* ===== NÚT "🔄 ĐỒNG BỘ" — tự kiểm tra tồn kho THẬT, không tin lời người bấm =====
