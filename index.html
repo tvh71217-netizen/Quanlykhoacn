@@ -2265,8 +2265,14 @@ window.addEventListener("blur", flushSave);
 /* ================= DATE ORDINAL / HIGHLIGHT ================= */
 function dateOrdinalSingle(token){
   if(/^[A-M]$/.test(token)) return token.charCodeAt(0) - 65 + 1; // A=1 ... M=13
-  if(/^(1[0-2]|[1-9])$/.test(token)) return parseInt(token, 10); // 1-12
+  if(/^(1[0-2]|[1-9])$/.test(token)) return monthOrdinal(parseInt(token, 10));
   return null;
+}
+/* Date SỐ là tháng, quay vòng qua năm: mốc mới nhất = tháng hiện tại + 1.
+   VD đang tháng 12: date 1 là date MỚI, date 12 cũ hơn date 1, date 2 là cũ nhất. */
+function monthOrdinal(m){
+  let newest = (new Date().getMonth() + 1) % 12 + 1;
+  return 12 - ((newest - m + 12) % 12);
 }
 /* ===== BHĐM (bảo hành đổi mới) =====
    Một bình được tách ra làm BHĐM thì date của nó có thêm dấu "*" đứng sau (VD "H*").
@@ -2277,7 +2283,12 @@ function isBhdm(d){ return String(d == null ? "" : d).trim().slice(-1) === BH_MA
 function dateBase(d){ return String(d == null ? "" : d).trim().replace(/\*+$/, ""); }
 function dateLabel(d){ return isBhdm(d) ? dateBase(d) + " (BHĐM)" : String(d == null ? "" : d); }
 /* Thứ tự hiển thị: date cũ (vàng) -> date mới -> BHĐM (xanh dương) nằm cuối */
-function runRank(run){ return isBhdm(run.value) ? 2 : (run.isOld ? 0 : 1); }
+function runRank(run){
+  if(isBhdm(run.value)) return 2;
+  if(run.isOld) return 0;
+  let o = dateOrdinal(run.value || "");
+  return o === null ? 1.9 : 1 + o / 100;     // các date còn lại cũng xếp cũ -> mới
+}
 function dateOrdinal(token){
   token = dateBase(token).toUpperCase();
   let val = dateOrdinalSingle(token);
@@ -2285,7 +2296,7 @@ function dateOrdinal(token){
   // Date Bosch: SỐ + CHỮ (9E, 10E, 11F) -> xét cũ/mới theo SỐ phía trước (9 rồi 10, 11).
   // Nếu SỐ giống nhau (11G, 11K) thì xét tiếp CHỮ phía sau (G cũ hơn K): cộng thêm phần lẻ nhỏ theo chữ.
   let bo = token.match(/^(\d{1,2})([A-M])$/);
-  if(bo) return parseInt(bo[1], 10) + (bo[2].charCodeAt(0) - 64) / 100;
+  if(bo && +bo[1] >= 1 && +bo[1] <= 12) return monthOrdinal(+bo[1]) + (bo[2].charCodeAt(0) - 64) / 100;
   // Date 2 ký tự (VD: A1, B5...) sẽ tính theo ký tự đầu tiên
   if(token.length === 2) return dateOrdinalSingle(token[0]);
   return null;
@@ -5835,6 +5846,16 @@ function summarizeDates(dates){
   let keys = Object.keys(m).sort();
   return keys.length ? keys.map(k => dateLabel(k) + "×" + m[k]).join(", ") : "(chưa có date nào)";
 }
+/* Dòng gợi ý ở Nhập nhiều mã: SL×date, xếp cũ -> mới, BHĐM cuối */
+function summarizeStock(dates){
+  let m = {};
+  (dates || []).forEach(d => {
+    let k = String(d || "").trim().toUpperCase();
+    if(k) m[k] = (m[k] || 0) + 1;
+  });
+  let rank = k => (isBhdm(k) ? 100 : 0) + (dateOrdinal(k) === null ? 50 : dateOrdinal(k));
+  return Object.keys(m).sort((a, b) => rank(a) - rank(b)).map(k => m[k] + "×" + dateLabel(k)).join(", ");
+}
 /* Mã ở kho nguồn (theo TÊN kho gõ trong ô đối tác) */
 function partnerSrcItem(partnerName, code){
   let w = findWhByName(partnerName);
@@ -9027,7 +9048,7 @@ function txBulkRowsInfo(){
       info.className = "txr-info";
       let sm = rsim[key];
       if(!sm) sm = rsim[key] = { qty: it.qty || 0, dates: (it.dates || []).slice(), n: 0 };
-      lines.push("Hiện có " + sm.qty + " bình" + (sm.n ? " (đã trừ/cộng " + sm.n + " dòng phía trên)" : "") + " · date: " + (sm.dates.length ? summarizeDates(sm.dates) : "(chưa có date nào)"));
+      lines.push("Hiện có " + sm.qty + " bình" + (sm.n ? " (đã trừ/cộng " + sm.n + " dòng phía trên)" : "") + " · tồn: " + (sm.dates.length ? summarizeStock(sm.dates) : "(chưa có date nào)"));
       /* áp dòng này vào tồn giả lập để dòng cùng mã bên dưới thấy số còn lại thật */
       let qn = /^\d+$/.test(q) ? parseInt(q, 10) : 0;
       if(qn > 0 && qn <= 200){
@@ -9055,7 +9076,7 @@ function txBulkRowsInfo(){
     }
     if(pw && (kind === "recv" || kind === "swap" || kind === "send")){
       let pit = db.items.find(i => i.whId === pw.id && codeKey(i.code) === key);
-      lines.push("Kho " + pw.name + (pit ? " đang có " + (pit.qty || 0) + " bình · date: " + ((pit.dates || []).length ? summarizeDates(pit.dates) : "(chưa có date nào)")
+      lines.push("Kho " + pw.name + (pit ? " đang có " + (pit.qty || 0) + " bình · tồn: " + ((pit.dates || []).length ? summarizeStock(pit.dates) : "(chưa có date nào)")
                                        : " chưa có mã này"));
     }
     info.innerHTML = lines.map(escapeHtml).join("<br>");
