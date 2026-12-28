@@ -9421,13 +9421,20 @@ function txBulkKey(k){
   txBulkPreview();
 }
 /* Bấm Ghi / Đóng: hỏi xác nhận để khỏi bấm nhầm (không hỏi khi chưa có gì để mất / còn dòng lỗi) */
+function txBulkKbOff(){
+  let a = document.activeElement;
+  if(a && a.blur) a.blur();
+  if(window.kbClose) window.kbClose();
+}
 function txBulkGoAsk(){
+  txBulkKbOff();
   let btn = document.getElementById("txBulkGo");
   let t = ((btn && btn.textContent) || "").trim();
   if(!/^Ghi\s.+/.test(t)){ txBulkCommit(); return; }   // "Ghi" trống hoặc "Sửa N dòng lỗi" -> để txBulkCommit tự báo
   askConfirm(t + "?", function(){ txBulkCommit(); }, "Ghi");
 }
 function txBulkCloseAsk(){
+  txBulkKbOff();
   let v = String((document.getElementById("txBulkArea") || {}).value || "").trim();
   if(!v){ closeTxBulk(); return; }
   askConfirm("Đóng và bỏ các dòng đang nhập?\nChưa ghi gì vào kho.", function(){ closeTxBulk(); }, "Đóng");
@@ -10509,6 +10516,13 @@ function ensureVisibleMinimal(el){
       }
     }
 
+    /* Nhập nhiều mã (Cách 2): SL -> Date đi -> Date mới */
+    var bulkRow = el.closest ? el.closest("#txBulkRows .txr") : null;
+    if(bulkRow){
+      if(el.classList.contains("q")) want = bulkRow.querySelector("input.d");
+      else if(el.classList.contains("d")) want = bulkRow.querySelector("input.d2");
+    }
+
     var handled = false;
     try{
       var ev = new KeyboardEvent("keydown", {key:"Enter", code:"Enter", keyCode:13, which:13, bubbles:true, cancelable:true});
@@ -10529,7 +10543,7 @@ function ensureVisibleMinimal(el){
         if(nx) refocus(nx);
       }
     }
-    if(want && want.isConnected){ padPressAt = Date.now(); openField(want); }
+    if(want && want.isConnected){ padPressAt = Date.now(); openField(want); refocus(want); }
     setTimeout(function(){
       var a = document.activeElement;
       var k = kindOf(a);
