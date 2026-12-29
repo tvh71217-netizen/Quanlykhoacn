@@ -757,6 +757,7 @@ body.kb-open{padding-bottom:340px;}
     <button type="button" class="menu-item" onclick="closeMainMenu(); normalizeAllCodeOrders()"><span class="mi-ico">🔤</span> Chuẩn hoá mã (số trước chữ sau)</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openLocalBackupRestore()"><span class="mi-ico">♻</span> Khôi phục bản tạm trong máy</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); askRestoreBackup()"><span class="mi-ico">🛟</span> Khôi phục từ file sao lưu</button>
+    <button type="button" class="menu-item" onclick="closeMainMenu(); openCopyCodes()"><span class="mi-ico">📋</span> Chép mã sang kho khác</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openBulkAddModal()"><span class="mi-ico">➕</span> Thêm nhiều mã</button>
     <button type="button" class="menu-item" onclick="closeMainMenu(); openAuditLog()"><span class="mi-ico">📜</span> Nhật ký</button>
     <button type="button" class="menu-item" id="menuUsersBtn" style="display:none;" onclick="closeMainMenu(); openUserAdmin()"><span class="mi-ico">👥</span> Tài khoản</button>
@@ -1355,6 +1356,21 @@ body.kb-open{padding-bottom:340px;}
 </div>
 
 <!-- Modal thêm nhiều mã cùng lúc -->
+<div class="modal-overlay" id="copyCodesModal">
+  <div class="modal-box">
+    <p class="modal-title" style="font-weight:bold;">Chép mã sang kho khác</p>
+    <p style="font-size:13px;">Từ kho</p>
+    <select id="copyFrom" style="width:100%;"></select>
+    <p style="font-size:13px;">Sang kho</p>
+    <select id="copyTo" style="width:100%;"></select>
+    <p style="font-size:13px;color:var(--muted);">Chỉ chép mã và hãng. SL, date, ghi chú để trống. Kho nguồn giữ nguyên.</p>
+    <div class="modal-actions">
+      <button class="primary" onclick="copyCodes()">Chép mã</button>
+      <button class="ghost" onclick="closeCopyCodes()">Đóng</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="bulkAddModal">
   <div class="modal-box wide">
     <p class="modal-title" style="font-weight:bold;">Thêm nhiều mã bình cùng lúc</p>
@@ -9838,6 +9854,37 @@ function txBulkCommit(skipWarn){
   alert(`✅ Đã ${doneWord} ${nBinh} bình (${nTx} mã)` + (nNew ? `, trong đó ${nNew} mã mới` : "") + "." +
         (okN ? `\nĐã ghi luôn phần của kho ${partner} — bên đó không cần nhập lại.` : "") +
         (warns.length ? "\n\n" + warns.join("\n") : ""));
+}
+
+function openCopyCodes(){
+  if(db.warehouses.length < 2){ alert("Cần có ít nhất 2 kho. Hãy thêm kho mới trước!"); return; }
+  let opts = db.warehouses.map(w => `<option value="${w.id}">${escapeHtml(w.name)}</option>`).join("");
+  let from = document.getElementById("copyFrom"), to = document.getElementById("copyTo");
+  from.innerHTML = opts;
+  to.innerHTML = opts;
+  to.selectedIndex = db.warehouses.length - 1;
+  document.getElementById("copyCodesModal").classList.add("active");
+}
+function closeCopyCodes(){ document.getElementById("copyCodesModal").classList.remove("active"); }
+function copyCodes(){
+  let from = document.getElementById("copyFrom").value;
+  let to = document.getElementById("copyTo").value;
+  if(from === to){ alert("Kho nguồn và kho đích phải khác nhau!"); return; }
+  if(!guardWh(to, "chép mã")) return;
+  let added = 0, skipped = 0;
+  db.items.filter(i => i.whId === from)
+    .sort((a, b) => (a.order || 0) - (b.order || 0))
+    .forEach(i => {
+      let brand = getItemBrand(i);
+      if(findDuplicateItem(to, brand, i.code)){ skipped++; return; }
+      db.items.push({ id: uid(), whId: to, code: i.code, brand: brand, qty: null, dates: [], notes: "", order: nextOrder(), pendingDates: false, zeroSince: null });
+      added++;
+    });
+  saveDB();
+  renderKhoList();
+  refreshTxCodeList();
+  closeCopyCodes();
+  alert(`Đã chép ${added} mã${skipped ? `, bỏ qua ${skipped} mã đã có` : ""}.`);
 }
 
 function bulkAddItems(){
