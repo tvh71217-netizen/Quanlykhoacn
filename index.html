@@ -7823,7 +7823,7 @@ function buildTonKhoReportHtml(whIds){
         var shared = false;
         if(navigator.canShare && navigator.canShare({ files: files })){
           try{
-            var shareTitle = TONKHO_PNG_DATA.map(function(x){ return x.fname.replace(/\\.png$/, ""); }).join(", ");
+            var shareTitle = TONKHO_PDF_FILENAME.replace(/\\.pdf$/, "");
             await navigator.share({ files: files, title: shareTitle });
             shared = true;
           }catch(e){
