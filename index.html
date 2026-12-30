@@ -7565,11 +7565,10 @@ function buildTonKhoReportHtml(whIds){
     let nc = tonKhoPageNc(bl);
     let flat = [].concat.apply([], tonKhoLayout(bl)).filter(Boolean);
     flat.forEach(b => {
-      let lab = String(b.label || "").replace(/[\\/:*?"<>|]/g, "-");
       pngData.push({
         wh: whName(whId),
         brand: b.label,
-        fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, "") + " " + lab + ".png",
+        fname: buildTonKhoFileName([whId], dateYmd).replace(/\.pdf$/, "") + "\u200B".repeat(pngData.length) + ".png",
         nc: nc,
         single: true,
         rows: [[{ label: b.label, total: b.total, rows: b.rows.map(r => ({ code: r.disp != null ? r.disp : r.code, qty: r.qty, cells: r.cells })) }]]
